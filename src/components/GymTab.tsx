@@ -176,6 +176,7 @@ function SetFields({
             value={weight}
             onChange={onWeight}
             step={5}
+            fineStep={1}
             min={0}
             max={500}
             ariaLabel={kind === "asistido" ? "Asistencia en kilos" : "Peso en kilos"}
