@@ -214,6 +214,61 @@ export function machinesFor(
     .map(([m]) => m);
 }
 
+/** Una sesión pasada de un ejercicio, resumida en una línea. */
+export type SessionLine = {
+  date: string;
+  /** Máquina de esa sesión (vacío = sin aclarar). */
+  machine: string;
+  /** Peso de referencia: el mayor, o la menor asistencia. */
+  weight: number;
+  /** Reps de cada serie con ese peso, en el orden en que se hicieron. */
+  reps: number[];
+  /** Series totales de la sesión, incluidas las de calentamiento. */
+  sets: number;
+};
+
+/**
+ * Las últimas veces que hiciste un ejercicio, de la más reciente a la más
+ * vieja. Es lo que uno quiere ver justo antes de empezar la serie —"la vez
+ * pasada hice 3×10 con 20"— y hasta ahora había que ir hasta el gráfico del
+ * final de la pantalla y elegir el ejercicio a mano.
+ */
+export function recentSessions(
+  sets: StrengthSet[],
+  exercise: string,
+  before: string,
+  limit = 3,
+  same: (a: string, b: string) => boolean = (a, b) =>
+    exerciseKey(a) === exerciseKey(b),
+  kind: ExerciseKind = "peso",
+): SessionLine[] {
+  const porDia = new Map<string, StrengthSet[]>();
+  for (const s of sets) {
+    if (s.date > before || !same(s.exercise, exercise)) continue;
+    porDia.set(s.date, [...(porDia.get(s.date) ?? []), s]);
+  }
+  return [...porDia.entries()]
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, limit)
+    .map(([date, arr]) => {
+      const orden = [...arr].sort((a, b) => a.createdAt - b.createdAt);
+      const pesos = orden.map((s) => s.weight);
+      const weight =
+        kind === "asistido" ? Math.min(...pesos) : Math.max(...pesos);
+      const aEsePeso =
+        kind === "reps" || kind === "tiempo"
+          ? orden
+          : orden.filter((s) => s.weight === weight);
+      return {
+        date,
+        machine: aEsePeso[0]?.machine?.trim() ?? "",
+        weight,
+        reps: aEsePeso.map((s) => s.reps),
+        sets: orden.length,
+      };
+    });
+}
+
 export type GroupStats = { group: string; sets: number; volume: number };
 
 /**

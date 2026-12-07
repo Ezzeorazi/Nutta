@@ -47,6 +47,7 @@ import {
   lastPerformance,
   machinesFor,
   nextPending,
+  recentSessions,
   nextTarget,
   totalVolume,
   usedExercises,
@@ -506,6 +507,10 @@ export default function GymTab({
   /** Carga un ejercicio en el formulario con su máquina y el peso de esa máquina. */
   const selectExercise = (name: string, enMaquina?: string) => {
     setExercise(name);
+    // El gráfico de progresión del final pasa a ser el de este ejercicio: es
+    // el que se va a querer mirar, y elegirlo a mano ahí abajo era un paso de
+    // más.
+    setProgExercise(name);
     const m = enMaquina ?? machinesFor(strengthSets, name)[0] ?? "";
     setMachine(m);
     setMachineOpen(false);
@@ -578,6 +583,23 @@ export default function GymTab({
   const machines = useMemo(
     () => (exercise.trim() ? machinesFor(strengthSets, exercise) : []),
     [strengthSets, exercise],
+  );
+
+  // Las últimas veces que hiciste lo que está en el formulario: es lo que se
+  // quiere mirar entre serie y serie, sin ir hasta el gráfico del final.
+  const historial = useMemo(
+    () =>
+      exercise.trim()
+        ? recentSessions(
+            strengthSets,
+            exercise,
+            viewDate,
+            3,
+            (a, b) => exerciseKey(a) === exerciseKey(b),
+            kindOf(exercise),
+          )
+        : [],
+    [strengthSets, exercise, viewDate, kindOf],
   );
 
   // Foto y medición de lo escrito (del catálogo o tuyas).
@@ -1075,6 +1097,33 @@ export default function GymTab({
           onWeight={setWeight}
           bodyweight={bwToday}
         />
+
+        {/* Las últimas veces, acá mismo. Antes había que bajar hasta el
+            gráfico de progresión y elegir el ejercicio a mano, que entre
+            serie y serie no lo hace nadie. */}
+        {historial.length > 0 && (
+          <div className="flex flex-col gap-1 rounded-xl bg-sunken px-3 py-2">
+            <p className="text-[11px] font-medium text-muted">Últimas veces</p>
+            {historial.map((h) => (
+              <p
+                key={h.date}
+                className="flex items-baseline justify-between gap-2 text-xs tabular-nums"
+              >
+                <span className="shrink-0 text-muted">{shortDate(h.date)}</span>
+                <span className="min-w-0 flex-1 truncate text-right">
+                  {kind === "tiempo"
+                    ? h.reps.map((r) => fmtSeconds(r)).join(" · ")
+                    : kind === "reps"
+                      ? `${h.reps.join(", ")} reps`
+                      : `${h.weight} kg${kind === "asistido" ? " asist." : ""} × ${h.reps.join(", ")}`}
+                  {h.machine && (
+                    <span className="text-muted"> · {h.machine}</span>
+                  )}
+                </span>
+              </p>
+            ))}
+          </div>
+        )}
 
         <Button variant="accent" size="lg" full onClick={submit} disabled={!canAdd}>
           <Plus size={18} strokeWidth={2.5} aria-hidden />
