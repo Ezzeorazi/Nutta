@@ -407,11 +407,20 @@ export function lastPerformance(
         .map((s) => s.weight),
     ),
   ].sort((a, b) => a - b);
-  const next =
+  // Menos asistencia es progresar: en una asistida se busca hacia abajo.
+  const generico = kind === "asistido" ? lessAssist(weight) : nextWeight(weight);
+  const visto =
     kind === "asistido"
-      ? // Menos asistencia es progresar: se busca hacia abajo.
-        (usados.filter((w) => w < weight).pop() ?? lessAssist(weight))
-      : (usados.find((w) => w > weight) ?? nextWeight(weight));
+      ? usados.filter((w) => w < weight).pop()
+      : usados.find((w) => w > weight);
+  // Un peso que ya usaste solo sirve de escalón si está CERCA: a lo sumo el
+  // doble del salto genérico. Más lejos no es la placa siguiente, es otra
+  // máquina (el mismo remo son 52 kg en una torre y 20 en otra), un error de
+  // carga o una época distinta — y el aviso terminaba proponiendo saltar de
+  // 20 a 36 kg, un 80% más, con cara de dato confiable.
+  const tope = Math.abs(generico - weight) * 2;
+  const next =
+    visto != null && Math.abs(visto - weight) <= tope ? visto : generico;
 
   return {
     date: lastDate,
