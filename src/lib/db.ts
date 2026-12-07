@@ -103,6 +103,10 @@ const schema = i.schema({
       exercise: i.string(),
       reps: i.number(),
       weight: i.number(), // kg
+      // En qué máquina. El mismo ejercicio en dos torres distintas no comparte
+      // escala de placas: 52 kg en una son 18 en la otra, y sin esto las dos
+      // caían en la misma progresión.
+      machine: i.string().optional(),
       createdAt: i.number(),
     }),
     // Ejercicios de la rutina cambiados por otro un día puntual: la máquina

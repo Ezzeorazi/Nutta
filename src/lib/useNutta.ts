@@ -676,6 +676,7 @@ export function useNutta() {
     weight: number,
     date: string,
     createdAt?: number,
+    machine?: string,
   ) => {
     if (!user || !exercise.trim() || !(reps > 0)) return null;
     const sid = id();
@@ -686,6 +687,7 @@ export function useNutta() {
         exercise: exercise.trim(),
         reps,
         weight: weight || 0,
+        ...(machine?.trim() ? { machine: machine.trim() } : {}),
         createdAt: createdAt ?? Date.now(),
       }),
     );

@@ -45,6 +45,7 @@ import {
   groupByExercise,
   lastLabel,
   lastPerformance,
+  machinesFor,
   nextPending,
   nextTarget,
   totalVolume,
@@ -290,6 +291,7 @@ export default function GymTab({
     weight: number,
     date: string,
     createdAt?: number,
+    machine?: string,
   ) => void;
   onRemoveSet: (id: string) => void;
   onEditSet: (id: string, reps: number, weight: number) => void;
@@ -334,6 +336,11 @@ export default function GymTab({
   const [weight, setWeight] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [routineOpen, setRoutineOpen] = useState(false);
+  // En qué máquina se va a hacer la serie. "" = la de siempre / sin aclarar.
+  const [machine, setMachine] = useState("");
+  const [machineOpen, setMachineOpen] = useState(false);
+  /** Máquina de la serie que se agrega desde la lista de la sesión. */
+  const [addingMachine, setAddingMachine] = useState<string | undefined>();
   const toast = useToast();
   // Cómo se mide cada ejercicio y qué foto lleva, con lo tuyo encima.
   const kindOf = useMemo(() => kindResolver(customExercises), [customExercises]);
@@ -478,6 +485,9 @@ export default function GymTab({
         ex.sets,
         same,
         kindOf(ex.name),
+        // La máquina de la última vez: el peso que se propone tiene que ser el
+        // de la torre en la que venís haciéndolo, no el de otra.
+        machinesFor(strengthSets, ex.name)[0],
       );
       if (last) out.set(ex.name, last);
     }
@@ -493,9 +503,22 @@ export default function GymTab({
     [planDay, daySets, exercise],
   );
 
-  const selectExercise = (name: string) => {
+  /** Carga un ejercicio en el formulario con su máquina y el peso de esa máquina. */
+  const selectExercise = (name: string, enMaquina?: string) => {
     setExercise(name);
-    const last = lastByExercise.get(name);
+    const m = enMaquina ?? machinesFor(strengthSets, name)[0] ?? "";
+    setMachine(m);
+    setMachineOpen(false);
+    const last = lastPerformance(
+      strengthSets,
+      name,
+      viewDate,
+      planDay.exercises.find((e) => exerciseKey(e.name) === exerciseKey(name))
+        ?.sets,
+      (a, b) => exerciseKey(a) === exerciseKey(b),
+      kindOf(name),
+      m,
+    );
     if (last) {
       const t = nextTarget(last, kindOf(name));
       setWeight(String(t.weight));
@@ -551,6 +574,12 @@ export default function GymTab({
     [progData],
   );
 
+  // Las máquinas con las que ya hiciste ESTE ejercicio (la última primero).
+  const machines = useMemo(
+    () => (exercise.trim() ? machinesFor(strengthSets, exercise) : []),
+    [strengthSets, exercise],
+  );
+
   // Foto y medición de lo escrito (del catálogo o tuyas).
   const image = exercise.trim() ? imageOf(exercise) : null;
   const kind: ExerciseKind = exercise.trim() ? kindOf(exercise) : "peso";
@@ -563,7 +592,14 @@ export default function GymTab({
     const createdAt = isToday
       ? undefined
       : startOfLocalDayMs(viewDate) + daySets.length * 60_000;
-    onAddSet(exercise.trim(), Number(reps), storedWeight(kind, weight), viewDate, createdAt);
+    onAddSet(
+      exercise.trim(),
+      Number(reps),
+      storedWeight(kind, weight),
+      viewDate,
+      createdAt,
+      machine.trim() || undefined,
+    );
     // Ejercicio, reps y peso quedan cargados: lo normal es repetir la misma
     // serie, así que la próxima sale con un solo toque. Antes se borraban las
     // reps y había que reescribirlas en cada serie de un 4×10.
@@ -575,11 +611,13 @@ export default function GymTab({
 
   // Agregar otra serie a un ejercicio ya cargado, sin reescribir el nombre.
   const startAdd = (g: { exercise: string; sets: StrengthSet[] }) => {
-    // Prefill con la última serie: lo normal es repetir reps/peso.
+    // Prefill con la última serie: lo normal es repetir reps/peso, y seguir en
+    // la misma máquina (nadie cambia de torre a mitad del ejercicio).
     const last = g.sets[g.sets.length - 1];
     setAddingTo(g.exercise);
     setNewReps(last ? String(last.reps) : "");
     setNewWeight(last ? String(last.weight) : "");
+    setAddingMachine(last?.machine);
     setEditId(null);
   };
   const cancelAdd = () => setAddingTo(null);
@@ -595,6 +633,7 @@ export default function GymTab({
         storedWeight(kindOf(addingTo), newWeight),
         viewDate,
         createdAt,
+        addingMachine,
       );
       if (isToday) setRestSince(Date.now());
     }
@@ -834,9 +873,14 @@ export default function GymTab({
                         key={s.id}
                         className="flex items-center justify-between text-sm"
                       >
-                        <span className="tabular-nums">
+                        <span className="min-w-0 tabular-nums">
                           <span className="mr-2 text-muted">{i + 1}.</span>
                           {fmtSet(s, gKind)}
+                          {s.machine && (
+                            <span className="ml-2 text-xs text-muted">
+                              · {s.machine}
+                            </span>
+                          )}
                         </span>
                         <div className="flex items-center">
                           <button
@@ -977,6 +1021,47 @@ export default function GymTab({
                 {k.label}
               </Chip>
             ))}
+          </div>
+        )}
+
+        {/* En qué máquina. Aparece solo cuando hace falta: si nunca nombraste
+            una para este ejercicio queda un enlace chico, porque la mayoría se
+            hacen siempre en el mismo lado y una fila más sería ruido. Una vez
+            que hay máquinas, elegir una cambia el peso sugerido: cada torre
+            tiene su escala y mezclarlas proponía cargar 36 kg donde se
+            levantan 20. */}
+        {exercise.trim() && (kind === "peso" || kind === "asistido") && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {machines.some((m) => m) || machineOpen ? (
+              <>
+                <span className="text-xs text-muted">Máquina:</span>
+                {[...new Set([...machines, ""])].map((m) => (
+                  <Chip
+                    key={m || "__default"}
+                    selected={machine === m}
+                    className="min-h-7! px-2.5! text-xs!"
+                    onClick={() => selectExercise(exercise, m)}
+                  >
+                    {m || "La de siempre"}
+                  </Chip>
+                ))}
+                <input
+                  className="min-h-7 w-28 rounded-full border border-dashed border-border bg-background px-2.5 text-xs outline-none placeholder:text-muted focus:border-primary"
+                  placeholder="+ otra"
+                  value={machines.includes(machine) ? "" : machine}
+                  onChange={(e) => setMachine(e.target.value)}
+                  aria-label="Nombre de la máquina"
+                />
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setMachineOpen(true)}
+                className="text-xs text-muted underline-offset-2 hover:text-primary hover:underline"
+              >
+                + ¿en qué máquina?
+              </button>
+            )}
           </div>
         )}
 

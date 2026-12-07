@@ -190,6 +190,30 @@ export function nextPending<T extends { name: string }>(
   );
 }
 
+/**
+ * Las máquinas con las que hiciste un ejercicio, la más usada last primero.
+ *
+ * El string vacío representa "sin especificar": es todo el historial anterior
+ * a que existiera el campo, y sigue siendo una opción válida —la mayoría de
+ * los ejercicios se hacen siempre en el mismo lado—.
+ */
+export function machinesFor(
+  sets: Pick<StrengthSet, "exercise" | "machine" | "createdAt">[],
+  exercise: string,
+  same: (a: string, b: string) => boolean = (a, b) =>
+    exerciseKey(a) === exerciseKey(b),
+): string[] {
+  const visto = new Map<string, number>();
+  for (const s of sets) {
+    if (!same(s.exercise, exercise)) continue;
+    const m = s.machine?.trim() ?? "";
+    visto.set(m, Math.max(visto.get(m) ?? 0, s.createdAt));
+  }
+  return [...visto.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([m]) => m);
+}
+
 export type GroupStats = { group: string; sets: number; volume: number };
 
 /**
@@ -317,9 +341,18 @@ export function lastPerformance(
   same: (a: string, b: string) => boolean = (a, b) =>
     normName(a) === normName(b),
   kind: ExerciseKind = "peso",
+  /**
+   * Máquina con la que se va a hacer hoy. Con ella, el peso sugerido sale solo
+   * de las veces que lo hiciste EN ESA máquina: cada torre tiene su escala y
+   * mezclarlas proponía cargar 36 kg en una donde se levantan 20.
+   * `undefined` = no importa, se mira todo el historial del ejercicio.
+   */
+  machine?: string,
 ): LastPerformance | null {
   let lastDate = "";
   const byName = new Map<string, boolean>();
+  const mismaMaquina = (s: Pick<StrengthSet, "machine">) =>
+    machine === undefined || (s.machine?.trim() ?? "") === machine.trim();
   const matches = (name: string) => {
     let ok = byName.get(name);
     if (ok === undefined) byName.set(name, (ok = same(name, exercise)));
@@ -329,12 +362,20 @@ export function lastPerformance(
   // de referencia. En los demás tipos el peso no dice nada.
   const counts = (s: StrengthSet) => (kind === "peso" ? s.weight > 0 : s.reps > 0);
   for (const s of sets) {
-    if (s.date < before && s.date > lastDate && counts(s) && matches(s.exercise))
+    if (
+      s.date < before &&
+      s.date > lastDate &&
+      counts(s) &&
+      matches(s.exercise) &&
+      mismaMaquina(s)
+    )
       lastDate = s.date;
   }
   if (!lastDate) return null;
 
-  const session = sets.filter((s) => s.date === lastDate && matches(s.exercise));
+  const session = sets.filter(
+    (s) => s.date === lastDate && matches(s.exercise) && mismaMaquina(s),
+  );
   const weights = session.map((s) => s.weight);
   // La serie de referencia: la más pesada; en una asistida, la de menos ayuda.
   const weight = kind === "asistido" ? Math.min(...weights) : Math.max(...weights);
@@ -360,7 +401,11 @@ export function lastPerformance(
   // El escalón siguiente, preferentemente uno que ya existió en ese ejercicio:
   // es la única evidencia de qué pesos hay de verdad en ese gimnasio.
   const usados = [
-    ...new Set(sets.filter((s) => matches(s.exercise) && s.weight > 0).map((s) => s.weight)),
+    ...new Set(
+      sets
+        .filter((s) => matches(s.exercise) && mismaMaquina(s) && s.weight > 0)
+        .map((s) => s.weight),
+    ),
   ].sort((a, b) => a - b);
   const next =
     kind === "asistido"

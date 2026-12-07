@@ -120,6 +120,14 @@ export type StrengthSet = {
   exercise: string;
   reps: number;
   weight: number; // kg
+  /**
+   * En qué máquina se hizo, cuando el gimnasio tiene más de una para el mismo
+   * ejercicio. No es un detalle cosmético: cada torre tiene su propia escala
+   * de placas —el mismo remo son 52 kg en una y 18 en la otra—, así que el
+   * peso sugerido y la progresión se llevan POR MÁQUINA. Ausente = la de
+   * siempre (todo el historial viejo).
+   */
+  machine?: string;
   createdAt: number;
 };
 
