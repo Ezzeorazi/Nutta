@@ -135,12 +135,24 @@ const norm = (s) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
+/**
+ * Grupo muscular dominante a partir de los músculos primarios.
+ *
+ * `hip_flexors` es señal débil: los flexores de cadera trabajan en TODA
+ * elevación de piernas, así que al ir primero en la lista arrastraban a
+ * "piernas" ejercicios que son de abdomen — la elevación de piernas colgado,
+ * las rodillas en silla romana y los abdominales clásicos quedaban contados
+ * como pierna. Solo decide si ningún otro músculo primario dice nada.
+ */
 const groupOfMuscles = (muscles) => {
+  let debil = null;
   for (const m of muscles) {
     const g = MUSCLE_TO_GROUP[m];
-    if (g) return g;
+    if (!g) continue;
+    if (m === "hip_flexors") debil ??= g;
+    else return g;
   }
-  return null;
+  return debil;
 };
 
 // Campos que conservamos de cada ejercicio. `image` se completa luego de bajar

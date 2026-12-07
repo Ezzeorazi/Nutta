@@ -78,13 +78,24 @@ const MUSCLE_TO_GROUP: Record<string, MuscleGroup> = {
   obliques: "core",
 };
 
-/** Grupo muscular dominante a partir de los músculos primarios. */
+/**
+ * Grupo muscular dominante a partir de los músculos primarios.
+ *
+ * `hip_flexors` es señal débil: los flexores de cadera trabajan en TODA
+ * elevación de piernas, así que al ir primero en la lista arrastraban a
+ * "piernas" ejercicios que son de abdomen — la elevación de piernas colgado,
+ * las rodillas en silla romana y los abdominales clásicos quedaban contados
+ * como pierna. Solo decide si ningún otro músculo primario dice nada.
+ */
 export function groupOfMuscles(muscles: string[]): MuscleGroup | null {
+  let debil: MuscleGroup | null = null;
   for (const m of muscles) {
     const g = MUSCLE_TO_GROUP[m];
-    if (g) return g;
+    if (!g) continue;
+    if (m === "hip_flexors") debil ??= g;
+    else return g;
   }
-  return null;
+  return debil;
 }
 
 /**
