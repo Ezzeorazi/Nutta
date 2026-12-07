@@ -14,6 +14,7 @@ import {
 import {
   CalendarSync,
   Check,
+  Activity,
   Compass,
   Moon,
   Pencil,
@@ -31,6 +32,7 @@ import PlanDayCard from "@/components/PlanDayCard";
 import RoutineEditorSheet from "@/components/RoutineEditorSheet";
 import type { ExerciseDraft } from "@/components/ExerciseEditor";
 import RestTimer from "@/components/RestTimer";
+import ReviewSheet from "@/components/ReviewSheet";
 import SessionSheet from "@/components/SessionSheet";
 import SwapExerciseSheet from "@/components/SwapExerciseSheet";
 import Button from "@/components/ui/Button";
@@ -337,6 +339,7 @@ export default function GymTab({
   const [weight, setWeight] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [routineOpen, setRoutineOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   // En qué máquina se va a hacer la serie. "" = la de siempre / sin aclarar.
   const [machine, setMachine] = useState("");
   const [machineOpen, setMachineOpen] = useState(false);
@@ -690,14 +693,28 @@ export default function GymTab({
           abajo, y dos rutinas compitiendo en la misma pantalla fue justamente
           el problema que sacamos. */}
       {isToday && hasPlan && (
-        <button
-          type="button"
-          onClick={() => setSessionOpen(true)}
-          className="flex min-h-14 items-center justify-center gap-2.5 rounded-card bg-primary px-4 py-3 text-base font-semibold text-primary-foreground shadow-e1 transition-transform duration-(--duration-fast) active:scale-[0.98]"
-        >
-          <Compass size={20} strokeWidth={2.25} aria-hidden />
-          ¿Qué hago hoy?
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setSessionOpen(true)}
+            className="flex min-h-14 flex-1 items-center justify-center gap-2.5 rounded-card bg-primary px-4 py-3 text-base font-semibold text-primary-foreground shadow-e1 transition-transform duration-(--duration-fast) active:scale-[0.98]"
+          >
+            <Compass size={20} strokeWidth={2.25} aria-hidden />
+            ¿Qué hago hoy?
+          </button>
+          {/* El repaso: si la rutina está funcionando. Va al lado de la
+              pregunta del día porque son las dos caras de lo mismo —qué hacer
+              ahora y si lo que venís haciendo sirve— y las dos se consultan,
+              no se miran de pasada. */}
+          <button
+            type="button"
+            onClick={() => setReviewOpen(true)}
+            aria-label="Repaso del período"
+            className="flex min-h-14 w-14 shrink-0 items-center justify-center rounded-card bg-card text-primary shadow-e1 transition-transform duration-(--duration-fast) active:scale-[0.98]"
+          >
+            <Activity size={20} strokeWidth={2.25} aria-hidden />
+          </button>
+        </div>
       )}
 
       {/* Descanso del día. Sin este botón, no cargar series era ambiguo: podía
@@ -1334,6 +1351,17 @@ export default function GymTab({
           onSaveExercise={onSaveExercise}
           onRemoveExercise={onRemoveCustomExercise}
           onClose={() => setPickerOpen(false)}
+        />
+      )}
+
+      {reviewOpen && (
+        <ReviewSheet
+          strengthSets={strengthSets}
+          plan={plan}
+          today={today}
+          kindOf={kindOf}
+          bodyweightOn={bodyweightOn}
+          onClose={() => setReviewOpen(false)}
         />
       )}
 
