@@ -1,4 +1,5 @@
 import { dailySupplementProtein } from "./supplements";
+import { weekStartISO } from "./week";
 import type { ExerciseEntry, FoodEntry, Supplement, SupplementLog } from "./types";
 
 export type DayStats = {
@@ -88,4 +89,64 @@ export function averages(stats: DayStats[]) {
     protein: avg(withFood, "protein"),
     burned: avg(withTraining, "burned"),
   };
+}
+
+/**
+ * Los mismos días, agrupados por semana (lunes a domingo).
+ *
+ * En ventanas largas el gráfico diario deja de servir: 90 puntos en un
+ * teléfono son una mancha, y 140 peor. Por semana se ve lo que importa a esa
+ * escala —si el promedio sube o baja— sin el ruido del día a día.
+ *
+ * Cada promedio se saca solo de los días CON ese dato, igual que `averages`:
+ * una semana con cinco días cargados no debería leerse como si hubiera comido
+ * cero los otros dos.
+ */
+export type WeekStats = {
+  /** Lunes de la semana (YYYY-MM-DD). */
+  date: string;
+  label: string; // "d/m" del lunes
+  dm: string;
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  burned: number;
+  net: number;
+  /** Días con comida registrada en esa semana (para no leer huecos como ceros). */
+  daysWithFood: number;
+};
+
+export function byWeek(stats: DayStats[]): WeekStats[] {
+  const semanas = new Map<string, DayStats[]>();
+  for (const s of stats) {
+    const k = weekStartISO(s.date);
+    semanas.set(k, [...(semanas.get(k) ?? []), s]);
+  }
+  return [...semanas.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([date, dias]) => {
+      const conComida = dias.filter((d) => d.calories > 0);
+      const conEntreno = dias.filter((d) => d.burned > 0);
+      const prom = (rows: DayStats[], k: keyof DayStats) =>
+        rows.length
+          ? Math.round(
+              rows.reduce((a, d) => a + (d[k] as number), 0) / rows.length,
+            )
+          : 0;
+      const [, m, d] = date.split("-");
+      const label = `${Number(d)}/${Number(m)}`;
+      return {
+        date,
+        label,
+        dm: label,
+        calories: prom(conComida, "calories"),
+        protein: prom(conComida, "protein"),
+        carbs: prom(conComida, "carbs"),
+        fat: prom(conComida, "fat"),
+        burned: prom(conEntreno, "burned"),
+        net: prom(conComida, "net"),
+        daysWithFood: conComida.length,
+      };
+    });
 }

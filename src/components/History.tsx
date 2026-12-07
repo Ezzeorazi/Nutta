@@ -20,7 +20,7 @@ import AchievementsCard from "@/components/AchievementsCard";
 import AppHeader from "@/components/AppHeader";
 import ExportPanel from "@/components/ExportPanel";
 import CollapsibleCard from "@/components/ui/CollapsibleCard";
-import { averages, lastNDays } from "@/lib/analytics";
+import { averages, byWeek, lastNDays } from "@/lib/analytics";
 import { groupByExercise, groupStatsInRange } from "@/lib/gym";
 import type {
   CustomGoal,
@@ -52,6 +52,10 @@ type Props = {
   today: string;
 };
 
+/** Ventanas del historial. 0 = todo, desde el primer registro. */
+type Range = 7 | 30 | 90 | 0;
+const RANGES: Range[] = [7, 30, 90, 0];
+
 export default function History({
   foods,
   exercises,
@@ -67,14 +71,37 @@ export default function History({
   targetWeight,
   today,
 }: Props) {
-  const [days, setDays] = useState<7 | 30>(7);
+  // 0 = todo: desde el primer registro. Con 20 semanas de datos, una ventana
+  // de 30 días era la vista más larga que había — justo la escala a la que se
+  // nota si un plan sirve.
+  const [days, setDays] = useState<Range>(7);
+  const spanDays = useMemo(() => {
+    if (days !== 0) return days;
+    const fechas = [...foods, ...exercises].map((r) => r.date).sort();
+    const primera = fechas[0];
+    if (!primera) return 30;
+    const d =
+      (new Date(`${today}T12:00:00`).getTime() -
+        new Date(`${primera}T12:00:00`).getTime()) /
+        86_400_000 +
+      1;
+    return Math.max(7, Math.ceil(d));
+  }, [days, foods, exercises, today]);
+
   const stats = useMemo(
-    () => lastNDays(foods, exercises, days, supplements, supplementLogs),
-    [foods, exercises, days, supplements, supplementLogs],
+    () => lastNDays(foods, exercises, spanDays, supplements, supplementLogs),
+    [foods, exercises, spanDays, supplements, supplementLogs],
   );
   const avg = useMemo(() => averages(stats), [stats]);
+  // Más de un mes se grafica POR SEMANA: 90 puntos diarios en un teléfono son
+  // una mancha, y el promedio semanal es lo que se lee a esa escala.
+  const porSemana = spanDays > 31;
+  const chartData = useMemo(
+    () => (porSemana ? byWeek(stats) : stats),
+    [porSemana, stats],
+  );
   const xKey = days === 7 ? "label" : "dm";
-  const xInterval = days === 7 ? 0 : 4;
+  const xInterval = days === 7 ? 0 : porSemana ? 1 : 4;
 
   // Ventana de fuerza: la misma que la de los gráficos de comida (7d/30d).
   const fromISO = stats[0]?.date ?? today;
@@ -108,16 +135,16 @@ export default function History({
   // Ejes con dominio y marcas redondas. La meta entra en el dominio de las
   // calorías para que su línea punteada nunca quede fuera del gráfico.
   const netAxis = useMemo(
-    () => yAxis([...stats.map((s) => s.net), goals.calories], { zero: true }),
-    [stats, goals.calories],
+    () => yAxis([...chartData.map((s) => s.net), goals.calories], { zero: true }),
+    [chartData, goals.calories],
   );
   const macroAxis = useMemo(
     () =>
       yAxis(
-        stats.flatMap((s) => [s.protein, s.carbs, s.fat]),
+        chartData.flatMap((s) => [s.protein, s.carbs, s.fat]),
         { zero: true },
       ),
-    [stats],
+    [chartData],
   );
 
   return (
@@ -127,7 +154,7 @@ export default function History({
         subtitle="Rachas, logros y estadísticas"
         actions={
           <div className="flex rounded-full bg-sunken p-1 text-sm">
-            {([7, 30] as const).map((d) => (
+            {RANGES.map((d) => (
               <button
                 key={d}
                 type="button"
@@ -139,7 +166,7 @@ export default function History({
                     : "text-muted"
                 }`}
               >
-                {d}d
+                {d === 0 ? "Todo" : `${d}d`}
               </button>
             ))}
           </div>
@@ -216,7 +243,11 @@ export default function History({
       {/* Promedios */}
       <section className="flex flex-col gap-2">
         <div className="grid grid-cols-3 gap-3">
-          <StatTile label="Días" value={avg.daysLogged} suffix={`/${days}`} />
+          <StatTile
+            label="Días"
+            value={avg.daysLogged}
+            suffix={`/${spanDays}`}
+          />
           <StatTile label="Prom. kcal" value={avg.calories} />
           <StatTile label="Prom. prot." value={avg.protein} suffix="g" />
         </div>
@@ -230,15 +261,22 @@ export default function History({
         )}
       </section>
 
+      {porSemana && (
+        <p className="-mb-3 text-xs text-muted">
+          Más de un mes se muestra por semana: cada punto es el promedio de los
+          días que registraste esa semana.
+        </p>
+      )}
+
       {/* Calorías netas por día */}
       <CollapsibleCard
         icon="🔥"
-        title="Calorías netas"
+        title={porSemana ? "Calorías netas por semana" : "Calorías netas"}
         summary={`Prom. ${avg.calories} kcal · meta ${goals.calories}`}
         defaultOpen
       >
         <ResponsiveContainer width="100%" height={180}>
-          <BarChart data={stats} margin={chartMargin}>
+          <BarChart data={chartData} margin={chartMargin}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis
               dataKey={xKey}
@@ -258,7 +296,7 @@ export default function History({
               strokeDasharray="4 4"
             />
             <Bar dataKey="net" radius={[6, 6, 0, 0]}>
-              {stats.map((s) => (
+              {chartData.map((s) => (
                 <Cell
                   key={s.date}
                   fill={
@@ -274,11 +312,11 @@ export default function History({
       {/* Macros por día */}
       <CollapsibleCard
         icon="🍽️"
-        title="Macros (g)"
+        title={porSemana ? "Macros por semana (g)" : "Macros (g)"}
         summary={`Prom. proteína ${avg.protein} g`}
       >
         <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={stats} margin={chartMargin}>
+          <LineChart data={chartData} margin={chartMargin}>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis
               dataKey={xKey}
