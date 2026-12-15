@@ -32,8 +32,8 @@ import {
   weeklySummary,
 } from "@/lib/coachContext";
 import { emojiForExercise, emojiForFood } from "@/lib/emoji";
-import { PLAN_GOALS, PLAN_TARGET_WEIGHT, WEEKLY_PLAN } from "@/lib/plan";
-import { buildWeeklyPlan } from "@/lib/routine";
+import { PLAN_GOALS, PLAN_SINCE, PLAN_TARGET_WEIGHT, WEEKLY_PLAN } from "@/lib/plan";
+import { buildWeeklyPlan, freshRoutineDays } from "@/lib/routine";
 import type { PlanDay } from "@/lib/plan";
 import { kindResolver, loadSets } from "@/lib/exerciseKind";
 import { vacationDays, vacationGoals, vacationOn } from "@/lib/vacation";
@@ -205,14 +205,20 @@ export default function Home() {
 
   // La rutina de la semana: el plan fijo con los días que editaste encima. Sin
   // plan propio se arranca de una semana vacía (ver `lib/routine.ts`).
+  // Con plan, las ediciones hechas antes de que arrancara el plan vigente no
+  // cuentan: eran sobre el anterior (ver `PLAN_SINCE`).
   const basePlan = hasPlan ? WEEKLY_PLAN : NO_PLAN;
+  const editedDays = useMemo(
+    () => freshRoutineDays(routineDays, hasPlan ? PLAN_SINCE : undefined),
+    [routineDays, hasPlan],
+  );
   const plan = useMemo(
-    () => buildWeeklyPlan(routineDays, basePlan),
-    [routineDays, basePlan],
+    () => buildWeeklyPlan(editedDays, basePlan),
+    [editedDays, basePlan],
   );
   const savedDows = useMemo(
-    () => new Set(routineDays.map((d) => d.dow)),
-    [routineDays],
+    () => new Set(editedDays.map((d) => d.dow)),
+    [editedDays],
   );
   const hasRoutine = hasPlan || routineDays.length > 0;
 

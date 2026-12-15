@@ -16,8 +16,8 @@ import webpush from "web-push";
 import { buildAthleteState } from "@/lib/athlete";
 import { APP_ID } from "@/lib/appId";
 import { bodyweightResolver, effectiveWeight } from "@/lib/nutrition";
-import { PLAN_GOALS, WEEKLY_PLAN, getPlanDay } from "@/lib/plan";
-import { buildWeeklyPlan, parseRoutineExercises } from "@/lib/routine";
+import { PLAN_GOALS, PLAN_SINCE, WEEKLY_PLAN, getPlanDay } from "@/lib/plan";
+import { buildWeeklyPlan, freshRoutineDays, parseRoutineExercises } from "@/lib/routine";
 import { kindResolver, loadSets } from "@/lib/exerciseKind";
 import { isPlanOwner } from "@/lib/planOwner";
 import { inSlot, planReminder, type Slot } from "@/lib/reminders";
@@ -208,7 +208,7 @@ export async function sendSlot(slot: Slot, now = Date.now()): Promise<SendResult
       ...d,
       exercises: parseRoutineExercises(d.exercises),
     }));
-    const plan = buildWeeklyPlan(routineDays, WEEKLY_PLAN);
+    const plan = buildWeeklyPlan(freshRoutineDays(routineDays, PLAN_SINCE), WEEKLY_PLAN);
     const planDay = planDayFor(
       today,
       vacations,

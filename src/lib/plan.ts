@@ -72,6 +72,15 @@ export const PLAN_TARGET_WEIGHT = 90;
 /** Cintura (cm) al arrancar y meta a 12 semanas (~0,5 cm por semana). */
 export const PLAN_WAIST = { start: 104, target: 98 };
 
+/**
+ * Desde cuándo rige este plan (inicio del día, hora de Argentina). Los días
+ * editados a mano ANTES de esto eran ediciones del plan anterior: se ignoran
+ * para que la rutina nueva se vea entera (ver `freshRoutineDays`). Lo que se
+ * edite desde acá en adelante vuelve a pisar al plan como siempre. Al cambiar
+ * de plan, mover esta fecha.
+ */
+export const PLAN_SINCE = new Date("2026-12-15T00:00:00-03:00").getTime();
+
 /** `weight`: solo una aclaración que el historial no dice ("o en Smith"). */
 export type PlanExercise = { name: string; sets: string; weight?: string };
 

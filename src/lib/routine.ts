@@ -26,6 +26,19 @@ export const emptyDay = (dow: number): PlanDay => ({
   cardio: "Todavía no armaste este día. Hacelo desde «Editar rutina».",
 });
 
+/**
+ * Los días editados que siguen valiendo: los guardados desde que arrancó el
+ * plan vigente. Una edición anterior era sobre el plan viejo y taparía al
+ * nuevo. Sin `since` (quien arma su rutina desde cero) valen todos.
+ */
+export function freshRoutineDays<T extends { updatedAt: number }>(
+  saved: T[],
+  since?: number,
+): T[] {
+  if (since == null) return saved;
+  return saved.filter((d) => (d.updatedAt ?? 0) >= since);
+}
+
 export function buildWeeklyPlan(
   saved: RoutineDayRecord[],
   base: PlanDay[],
