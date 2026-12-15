@@ -1,10 +1,23 @@
 /**
- * El plan de Ezequiel de noviembre 2026: misma recomposición, mismos 6 días,
- * revisado con los datos de las 7 semanas que llevaba del plan de octubre.
+ * El plan de Ezequiel de diciembre 2026: mismo split, mismos músculos y mismo
+ * reparto de series que el de noviembre, con otras variantes de cada
+ * ejercicio para cambiar el estímulo.
  *
  * Es data estática a propósito: no es una rutina que la app inventa según el
  * historial (esa ya existe en `lib/gym.ts`), es la que él decidió seguir. Vive
  * acá, separada, para poder cambiarla sin tocar lógica.
+ *
+ * QUÉ CAMBIÓ EN DICIEMBRE:
+ *
+ * - **Variantes nuevas, mismos patrones.** Cada ejercicio se cambió por otro
+ *   que trabaja lo mismo con otro ángulo o herramienta (banca → banca con
+ *   pausa, sentadilla → hack squat, hip thrust → puente en el piso, etc.).
+ * - **Aductor y abductor en máquina, en los dos días de pierna.** 2 series de
+ *   cada uno en superserie: suman 8 series semanales sin alargar la sesión.
+ * - **El sábado ya no necesita Smith con banco**, así que se puede mover de día
+ *   sin problema.
+ *
+ * Abajo queda el porqué del plan de noviembre, que sigue valiendo.
  *
  * Por qué así (PPL ondulado): cada músculo 2 veces por semana, una pesada (A,
  * 5-8 reps, para sostener la fuerza) y una de volumen (B, 8-15, la que hace
@@ -78,12 +91,12 @@ export const WEEKLY_PLAN: PlanDay[] = [
     label: "Empuje A (fuerza)",
     emoji: "💪",
     exercises: [
-      { name: "Press de Banca con Barra", sets: "4 × 5-8" },
-      { name: "Press con mancuernas en banco inclinado", sets: "3 × 8-10" },
-      { name: "Press de Hombros con Mancuernas", sets: "3 × 8-10" },
-      { name: "Fondos en Máquina Asistida", sets: "3 × 8-10" },
-      { name: "Elevación lateral en polea", sets: "3 × 12-15" },
-      { name: "Elevación de Piernas Colgado", sets: "3 × 10-15" },
+      { name: "Press de Banca con Pausa", sets: "4 × 5-7", weight: "1 s en el pecho" },
+      { name: "Press de Pecho en Máquina", sets: "3 × 8-10" },
+      { name: "Press Militar con Barra", sets: "3 × 6-8" },
+      { name: "Fondos para Pecho", sets: "3 × 6-10", weight: "asistidos o con lastre" },
+      { name: "Elevación Lateral con Mancuernas", sets: "3 × 12-15" },
+      { name: "Rueda Abdominal", sets: "3 × 8-12" },
     ],
     cardio: "10-15 min cinta suave",
   },
@@ -92,11 +105,12 @@ export const WEEKLY_PLAN: PlanDay[] = [
     label: "Tirón A (fuerza)",
     emoji: "🔙",
     exercises: [
-      { name: "Remo con Barra Inclinado", sets: "4 × 6-8" },
-      { name: "Dominadas Asistidas", sets: "4 × 6-8" },
-      { name: "Remo en Polea Sentado en Agarre Ancho", sets: "3 × 8-10" },
-      { name: "Face Pull en Polea", sets: "3 × 12-15" },
-      { name: "Curl con barra", sets: "3 × 8-10" },
+      { name: "Remo Pendlay", sets: "4 × 5-7" },
+      { name: "Dominadas en Agarre Neutro", sets: "3 × 6-8", weight: "asistidas si hace falta" },
+      { name: "Remo en T", sets: "3 × 8-10" },
+      { name: "Pájaro Invertido con Mancuernas", sets: "3 × 12-15" },
+      { name: "Curl Predicador con Barra", sets: "3 × 8-10" },
+      { name: "Elevación de Rodillas en Silla Romana", sets: "3 × 10-15" },
     ],
     cardio: "10-15 min escaladora",
   },
@@ -105,12 +119,13 @@ export const WEEKLY_PLAN: PlanDay[] = [
     label: "Pierna A (cuádriceps, fuerza)",
     emoji: "🦵",
     exercises: [
-      { name: "Sentadilla Trasera con Barra", sets: "4 × 5-8", weight: "o en Smith" },
-      { name: "Prensa de Piernas", sets: "3 × 8-10" },
-      { name: "Peso muerto rumano en Smith", sets: "3 × 8-10" },
-      { name: "Curl de Piernas Sentado", sets: "3 × 10-12" },
-      { name: "Elevación de Talones de Pie", sets: "4 × 10-12" },
-      { name: "Crunch con Cable", sets: "3 × 12-15" },
+      { name: "Hack Squat", sets: "4 × 6-8" },
+      { name: "Zancada Caminando", sets: "3 × 10-12 por pierna", weight: "con mancuernas" },
+      { name: "Peso Muerto Rumano", sets: "3 × 8-10", weight: "con barra" },
+      { name: "Curl de Pierna Tumbado a Una Pierna", sets: "3 × 10-12" },
+      { name: "Aducción de cadera", sets: "2 × 12-15", weight: "en máquina, superserie con abducción" },
+      { name: "Abducción de Cadera en Máquina", sets: "2 × 12-15" },
+      { name: "Elevación de Talones Sentado", sets: "3 × 12-15" },
     ],
     cardio: "10 min caminata inclinada",
   },
@@ -119,12 +134,12 @@ export const WEEKLY_PLAN: PlanDay[] = [
     label: "Empuje B (volumen)",
     emoji: "🎽",
     exercises: [
-      { name: "Press en banco inclinado con barra", sets: "4 × 6-8" },
-      { name: "Press de Banca con Mancuernas", sets: "3 × 8-10" },
-      { name: "Pec Deck", sets: "3 × 10-12" },
-      { name: "Elevación lateral con mancuerna sentado", sets: "4 × 10-12" },
-      { name: "Extensión de Tríceps por Encima de la Cabeza", sets: "3 × 10-12", weight: "en polea" },
-      { name: "Extensión de Tríceps en Polea con Barra en V", sets: "2 × 12-15" },
+      { name: "Press con mancuernas en banco inclinado", sets: "4 × 8-10" },
+      { name: "Aperturas con Cable", sets: "3 × 12-15" },
+      { name: "Press Arnold", sets: "3 × 8-10" },
+      { name: "Elevación Lateral en Polea", sets: "3 × 12-15" },
+      { name: "Skull Crusher", sets: "3 × 8-10", weight: "con barra Z" },
+      { name: "Jalón de Tríceps en Cable", sets: "3 × 10-12", weight: "con cuerda" },
     ],
     cardio: "10-15 min cinta",
   },
@@ -133,12 +148,12 @@ export const WEEKLY_PLAN: PlanDay[] = [
     label: "Tirón B (volumen)",
     emoji: "🔙",
     exercises: [
-      { name: "Jalón al Pecho", sets: "3 × 8-10" },
-      { name: "Remo con Mancuerna a Un Brazo", sets: "3 × 8-10" },
-      { name: "Jalón con Brazos Rectos", sets: "3 × 12-15" },
-      { name: "Apertura de Deltoides Posterior", sets: "3 × 12-15", weight: "pec deck invertido" },
-      { name: "Curl con mancuernas en banco inclinado", sets: "3 × 8-10" },
-      { name: "Curl de Martillo con Mancuernas", sets: "3 × 10-12" },
+      { name: "Jalón al Pecho con Barra en V", sets: "3 × 8-10" },
+      { name: "Remo con Mancuernas con Apoyo en el Pecho", sets: "3 × 8-10" },
+      { name: "Pullover con Mancuerna", sets: "3 × 10-12" },
+      { name: "Face Pull en Polea", sets: "3 × 12-15" },
+      { name: "Curl con Cable", sets: "3 × 10-12" },
+      { name: "Curl Martillo Cruzado", sets: "3 × 10-12" },
     ],
     cardio: "10-15 min escaladora",
   },
@@ -146,17 +161,17 @@ export const WEEKLY_PLAN: PlanDay[] = [
     dow: 6,
     label: "Pierna B (posterior y glúteo)",
     emoji: "🦵",
-    // El día del Smith con banco: hip thrust y búlgara necesitan las dos cosas
-    // a la vez y entre semana el gimnasio no las da. Por eso van al finde, que
-    // además es el día que más se corre (sábado o domingo, lo decide él con el
-    // selector del Gym).
+    // Ya no depende del Smith con banco: el puente va en el piso y los step
+    // ups con mancuernas, así que se puede correr a cualquier día sin pelear
+    // por las máquinas.
     exercises: [
-      { name: "Hip thrust con barra", sets: "4 × 8-12" },
-      { name: "Sentadilla Búlgara en Máquina Smith", sets: "3 × 6-8 por pierna" },
-      { name: "Curl de Piernas Tumbado", sets: "3 × 10-12" },
-      { name: "Extensión de Piernas", sets: "3 × 10-12" },
-      { name: "Elevación de Pantorrillas en Máquina", sets: "3 × 12-15" },
-      { name: "Plancha", sets: "3 × 45-60 s" },
+      { name: "Puente de Glúteos con Barra", sets: "4 × 8-12", weight: "en el piso" },
+      { name: "Step Ups", sets: "3 × 8-10 por pierna", weight: "con mancuernas" },
+      { name: "Curl de Piernas Sentado", sets: "3 × 10-12" },
+      { name: "Abducción de Cadera en Máquina", sets: "2 × 15-20", weight: "superserie con aducción" },
+      { name: "Aducción de cadera", sets: "2 × 15-20", weight: "en máquina" },
+      { name: "Elevación de Talones en Máquina Hack Squat", sets: "3 × 10-12" },
+      { name: "Plancha Lateral", sets: "3 × 30-45 s por lado" },
     ],
     cardio: "15-20 min caminata inclinada o bici",
   },
