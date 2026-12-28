@@ -17,7 +17,13 @@ type Props = {
   description?: string;
   /** Acciones fijas al pie: no se van con el scroll del cuerpo. */
   footer?: React.ReactNode;
-  children: React.ReactNode;
+  /**
+   * El cuerpo. Como función recibe `close`, que cierra igual que la cruz: con su
+   * animación y consumiendo la entrada del botón atrás. Lo necesita quien abre
+   * otro sheet después: desmontar este de golpe deja un "atrás" pendiente que
+   * le cierra el siguiente apenas aparece.
+   */
+  children: React.ReactNode | ((close: () => void) => React.ReactNode);
   onClose: () => void;
 };
 
@@ -120,7 +126,7 @@ export default function Sheet({
           </header>
 
           <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
-            {children}
+            {typeof children === "function" ? children(requestClose) : children}
           </div>
 
           {footer && (

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Brain, ChartColumn, History, Mic, Send, Undo2 } from "lucide-react";
+import AjustesButton from "@/components/AjustesButton";
 import { parseLogLine, splitLog } from "@/lib/chatLog";
 import { localDateFromMs, type ChatMessage } from "@/lib/types";
 
@@ -152,6 +153,7 @@ export default function Chat({
               <Brain size={19} strokeWidth={2} aria-hidden />
             </button>
           )}
+          <AjustesButton />
         </div>
       </header>
 

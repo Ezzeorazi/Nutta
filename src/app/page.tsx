@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import BottomNav, { type Tab } from "@/components/BottomNav";
+import { AbrirAjustes } from "@/components/AjustesButton";
+import AjustesSheet from "@/components/AjustesSheet";
+import BottomNav from "@/components/BottomNav";
 import AppProviders from "@/components/ui/AppProviders";
 import { ScreenSkeleton } from "@/components/ui/Skeleton";
 import Chat from "@/components/Chat";
@@ -14,6 +16,7 @@ import MemorySheet from "@/components/MemorySheet";
 import ProgresoTab from "@/components/ProgresoTab";
 import Login from "@/components/Login";
 import Onboarding from "@/components/Onboarding";
+import VacationSheet from "@/components/VacationSheet";
 import { uid } from "@/lib/uid";
 import { formatLog, splitLog } from "@/lib/chatLog";
 import { db } from "@/lib/db";
@@ -40,6 +43,7 @@ import { vacationDays, vacationGoals, vacationOn } from "@/lib/vacation";
 import { usePlanReminders } from "@/lib/usePlanReminders";
 import { usePlanOwner } from "@/lib/usePlanOwner";
 import { useNutta } from "@/lib/useNutta";
+import { COMPLETA, ENTRENO, useSecciones, type Tab } from "@/lib/useSecciones";
 import {
   DEFAULT_GOALS,
   localDateFromMs,
@@ -135,7 +139,23 @@ export default function Home() {
     removePhoto,
   } = useNutta();
 
-  const [tab, setTab] = useState<Tab>("chat");
+  // El plan del mes es de una persona (ver lib/planOwner.ts). Mientras se
+  // resuelve (`null`) se muestra igual, para que a la dueña no le parpadee;
+  // las escrituras esperan a `true`.
+  const planOwner = usePlanOwner(user?.email);
+  const hasPlan = planOwner !== false;
+
+  // Qué pantallas se ven y en cuál abre la app. Quien sigue el plan la usa para
+  // entrenar, así que arranca en Gym sin el chat ni la alimentación; el resto,
+  // con la app completa. Es solo el punto de partida: se cambia en Ajustes.
+  const secciones = useSecciones(hasPlan ? ENTRENO : COMPLETA);
+  const { inicio, visibles } = secciones;
+  // `null` = todavía no se tocó la barra: manda la pantalla de inicio. También
+  // si la sección en la que se estaba se acaba de ocultar.
+  const [tabElegida, setTab] = useState<Tab | null>(null);
+  const tab =
+    tabElegida && visibles.includes(tabElegida) ? tabElegida : inicio;
+  const conComida = visibles.includes("hoy");
   // Posición de scroll de cada tab. Como cada pantalla se desmonta al cambiar,
   // sin esto volver a un tab te dejaba arriba de todo, perdiendo dónde estabas.
   const scrollByTab = useRef<Partial<Record<Tab, number>>>({});
@@ -156,6 +176,8 @@ export default function Home() {
   const [sending, setSending] = useState(false);
   const [editProfile, setEditProfile] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const [ajustesOpen, setAjustesOpen] = useState(false);
+  const [vacationOpen, setVacationOpen] = useState(false);
   // Último lote registrado por el chat (para el botón "Deshacer").
   const [lastBatch, setLastBatch] = useState<ChatBatch | null>(null);
   // Día que se está mirando en el tab Hoy (hoy por defecto; se puede navegar).
@@ -197,12 +219,6 @@ export default function Home() {
   // (que se completa una vez y queda viejo). De él dependen las metas, el agua
   // y las calorías de todo el ejercicio.
   const bodyWeight = effectiveWeight(profile?.weight ?? 0, weights, today);
-  // El plan del mes es de una persona (ver lib/planOwner.ts). Mientras se
-  // resuelve (`null`) se muestra igual, para que a la dueña no le parpadee;
-  // las escrituras esperan a `true`.
-  const planOwner = usePlanOwner(user?.email);
-  const hasPlan = planOwner !== false;
-
   // La rutina de la semana: el plan fijo con los días que editaste encima. Sin
   // plan propio se arranca de una semana vacía (ver `lib/routine.ts`).
   // Con plan, las ediciones hechas antes de que arrancara el plan vigente no
@@ -598,6 +614,7 @@ export default function Home() {
 
   return (
     <AppProviders>
+      <AbrirAjustes value={() => setAjustesOpen(true)}>
       {/* Crossfade al cambiar de tab. Se anima solo la opacidad, a propósito:
           un `transform` acá convertiría al contenedor en bloque contenedor de
           sus descendientes `fixed` y descolocaría la barra de entrada del chat.
@@ -684,6 +701,7 @@ export default function Home() {
           supplementLogs={supplementLogs}
           targetWeight={targetWeight}
           today={today}
+          conComida={conComida}
         />
       ) : (
         <HoyTab
@@ -738,6 +756,7 @@ export default function Home() {
         />
         )}
       </motion.div>
+      </AbrirAjustes>
       {memoryOpen && (
         <MemorySheet
           memories={memories}
@@ -746,7 +765,39 @@ export default function Home() {
           onClose={() => setMemoryOpen(false)}
         />
       )}
-      <BottomNav tab={tab} onChange={changeTab} />
+      {ajustesOpen && (
+        <AjustesSheet
+          inicio={inicio}
+          visibles={visibles}
+          onInicio={(t) => {
+            // Cambiar dónde abre la app no mueve la pantalla que estás viendo.
+            setTab(tab);
+            secciones.setInicio(t);
+          }}
+          onAlternar={secciones.alternar}
+          email={user.email}
+          hasPlan={hasPlan}
+          vacationActive={!!todayVacation}
+          push={push}
+          onEditProfile={() => setEditProfile(true)}
+          onOpenVacation={() => setVacationOpen(true)}
+          onSignOut={() => db.auth.signOut()}
+          onClose={() => setAjustesOpen(false)}
+        />
+      )}
+      {vacationOpen && (
+        <VacationSheet
+          today={today}
+          goals={baseGoals}
+          current={todayVacation ?? undefined}
+          onStart={startVacation}
+          onSave={(end) => todayVacation && extendVacation(todayVacation.id, end)}
+          onEndNow={() => todayVacation && endVacation(todayVacation.id, today)}
+          onRemove={() => todayVacation && removeVacation(todayVacation.id)}
+          onClose={() => setVacationOpen(false)}
+        />
+      )}
+      <BottomNav tab={tab} tabs={visibles} onChange={changeTab} />
     </AppProviders>
   );
 }

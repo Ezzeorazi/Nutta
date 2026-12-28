@@ -245,12 +245,19 @@ export async function sendSlot(slot: Slot, now = Date.now()): Promise<SendResult
       hour,
     });
 
+    // Si viene registrando comida, mirado en los datos y no en la preferencia de
+    // ocultar Hoy: esa vive en el teléfono y el cron no la ve. Una semana sin
+    // cargar nada es haber dejado; al volver a cargar, vuelve solo.
+    const haceUnaSemana = localParts(now - 7 * 86_400_000, tz).date;
+    const conComida = foods.some((f) => f.date >= haceUnaSemana);
+
     const reminder = planReminder({
       slot,
       date: today,
       state,
       planDay,
       vacation,
+      conComida,
     });
     if (!reminder) {
       result.skippedEmpty++;

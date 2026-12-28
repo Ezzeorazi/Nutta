@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, BellOff, ChevronDown, Palmtree } from "lucide-react";
+import { ChevronDown, Palmtree } from "lucide-react";
 import MealIdeas from "@/components/MealIdeas";
+import NotifSection from "@/components/NotifSection";
 import {
   PLAN_CHECKPOINTS,
   PLAN_GOALS,
@@ -12,80 +13,6 @@ import {
 } from "@/lib/plan";
 import type { FoodEntry, Goals, MemoryFact } from "@/lib/types";
 import type { PushState } from "@/lib/usePlanReminders";
-
-function NotifSection({ push }: { push: PushState }) {
-  const { enabled, blocker, busy, error } = push;
-
-  if (blocker === "instalar") {
-    return (
-      <p className="flex items-start gap-2 text-xs text-muted">
-        <BellOff size={14} className="mt-0.5 shrink-0" aria-hidden />
-        Para recibir avisos en iPhone hay que instalar Nutta: tocá Compartir →
-        «Agregar a inicio» y abrila desde ahí.
-      </p>
-    );
-  }
-  if (blocker === "no-soportado") {
-    return (
-      <p className="flex items-center gap-2 text-xs text-muted">
-        <BellOff size={14} aria-hidden />
-        Este navegador no soporta avisos.
-      </p>
-    );
-  }
-  if (blocker === "bloqueado") {
-    return (
-      <p className="flex items-start gap-2 text-xs text-muted">
-        <BellOff size={14} className="mt-0.5 shrink-0" aria-hidden />
-        Avisos bloqueados: habilitalos en los permisos del navegador para este
-        sitio.
-      </p>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        {enabled ? (
-          <p className="flex items-center gap-2 text-xs font-medium text-primary">
-            <Bell size={14} aria-hidden />
-            Avisos activados en este dispositivo
-          </p>
-        ) : (
-          <button
-            type="button"
-            onClick={push.enable}
-            disabled={busy}
-            className="flex min-h-9 items-center gap-2 rounded-full border border-primary bg-primary/10 px-3.5 text-sm font-semibold text-primary active:scale-95 disabled:opacity-50"
-          >
-            <Bell size={15} aria-hidden />
-            {busy ? "Activando…" : "Activar avisos"}
-          </button>
-        )}
-        {enabled && (
-          <div className="flex shrink-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={push.sendTest}
-              className="text-xs font-medium text-muted underline-offset-2 hover:underline"
-            >
-              Probar
-            </button>
-            <button
-              type="button"
-              onClick={push.disable}
-              disabled={busy}
-              className="text-xs font-medium text-muted underline-offset-2 hover:underline disabled:opacity-50"
-            >
-              Desactivar
-            </button>
-          </div>
-        )}
-      </div>
-      {error && <p className="text-xs text-accent">{error}</p>}
-    </div>
-  );
-}
 
 export default function PlanCard({
   planActive,
@@ -230,12 +157,7 @@ export default function PlanCard({
       )}
 
       <div className="mt-4 border-t border-border pt-3">
-        <NotifSection push={push} />
-        <p className="mt-2 text-[11px] text-muted">
-          {vacationActive
-            ? "De vacaciones llega uno solo, a la mañana: el de la noche —el que reclama— no se manda."
-            : "Dos avisos por día: a la mañana, qué toca entrenar y cómo venís de recuperado; a la noche, lo que todavía podés corregir. Llegan aunque tengas la app cerrada."}
-        </p>
+        <NotifSection push={push} vacationActive={vacationActive} />
       </div>
     </section>
   );

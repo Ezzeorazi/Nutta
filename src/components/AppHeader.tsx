@@ -1,5 +1,7 @@
 "use client";
 
+import AjustesButton from "@/components/AjustesButton";
+
 /**
  * Encabezado común a todos los tabs.
  *
@@ -9,6 +11,9 @@
  *
  * Va pegado arriba en todas: las pantallas son largas y perder el contexto de
  * dónde estás parado al scrollear es innecesario.
+ *
+ * El engranaje de los ajustes lo pone el encabezado y no cada pantalla: así
+ * ninguna se puede olvidar de ofrecerlo (ver `AjustesButton`).
  */
 export default function AppHeader({
   title,
@@ -33,9 +38,10 @@ export default function AppHeader({
             <p className="mt-0.5 truncate text-sm text-muted">{subtitle}</p>
           )}
         </div>
-        {actions && (
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {actions}
+          <AjustesButton />
+        </div>
       </div>
       {below && <div className="mt-3">{below}</div>}
     </header>

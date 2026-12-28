@@ -50,6 +50,8 @@ type Props = {
   supplementLogs: SupplementLog[];
   targetWeight?: number;
   today: string;
+  /** Se lleva la alimentación. Sin eso, los números son los del entrenamiento. */
+  conComida: boolean;
 };
 
 /** Ventanas del historial. 0 = todo, desde el primer registro. */
@@ -70,6 +72,7 @@ export default function History({
   supplementLogs,
   targetWeight,
   today,
+  conComida,
 }: Props) {
   // 0 = todo: desde el primer registro. Con 20 semanas de datos, una ventana
   // de 30 días era la vista más larga que había — justo la escala a la que se
@@ -77,7 +80,9 @@ export default function History({
   const [days, setDays] = useState<Range>(7);
   const spanDays = useMemo(() => {
     if (days !== 0) return days;
-    const fechas = [...foods, ...exercises].map((r) => r.date).sort();
+    const fechas = [...foods, ...exercises, ...strengthSets]
+      .map((r) => r.date)
+      .sort();
     const primera = fechas[0];
     if (!primera) return 30;
     const d =
@@ -86,7 +91,7 @@ export default function History({
         86_400_000 +
       1;
     return Math.max(7, Math.ceil(d));
-  }, [days, foods, exercises, today]);
+  }, [days, foods, exercises, strengthSets, today]);
 
   const stats = useMemo(
     () => lastNDays(foods, exercises, spanDays, supplements, supplementLogs),
@@ -113,23 +118,31 @@ export default function History({
     [strengthSets, fromISO, today],
   );
   const maxGroupSets = Math.max(1, ...groupStats.map((g) => g.sets));
+  const setsInRange = useMemo(
+    () => strengthSets.filter((x) => x.date >= fromISO && x.date <= today),
+    [strengthSets, fromISO, today],
+  );
   const strengthDaysInRange = useMemo(
+    () => new Set(setsInRange.map((x) => x.date)).size,
+    [setsInRange],
+  );
+  // Días con fuerza o con cardio: un día con las dos cosas cuenta una vez.
+  const trainingDaysInRange = useMemo(
     () =>
       new Set(
-        strengthSets
-          .filter((s) => s.date >= fromISO && s.date <= today)
-          .map((s) => s.date),
+        [
+          ...setsInRange,
+          ...exercises.filter((e) => e.date >= fromISO && e.date <= today),
+        ].map((r) => r.date),
       ).size,
-    [strengthSets, fromISO, today],
+    [setsInRange, exercises, fromISO, today],
   );
   const topExercises = useMemo(
     () =>
-      groupByExercise(
-        strengthSets.filter((s) => s.date >= fromISO && s.date <= today),
-      )
+      groupByExercise(setsInRange)
         .sort((a, b) => b.volume - a.volume)
         .slice(0, 5),
-    [strengthSets, fromISO, today],
+    [setsInRange],
   );
 
   // Ejes con dominio y marcas redondas. La meta entra en el dominio de las
@@ -152,7 +165,7 @@ export default function History({
       <AppHeader
         title="Historial"
         subtitle="Rachas, logros y estadísticas"
-        actions={
+        below={
           <div className="flex rounded-full bg-sunken p-1 text-sm">
             {RANGES.map((d) => (
               <button
@@ -160,7 +173,7 @@ export default function History({
                 type="button"
                 onClick={() => setDays(d)}
                 aria-pressed={days === d}
-                className={`min-h-9 rounded-full px-3.5 font-medium transition-colors ${
+                className={`min-h-9 flex-1 rounded-full px-3.5 font-medium transition-colors ${
                   days === d
                     ? "bg-primary text-primary-foreground"
                     : "text-muted"
@@ -189,6 +202,7 @@ export default function History({
         icon="🏋️"
         title="Entrenamiento"
         summary={`${strengthDaysInRange} días de fuerza`}
+        defaultOpen={!conComida}
       >
         {groupStats.length === 0 ? (
           <p className="py-2 text-center text-sm text-muted">
@@ -240,127 +254,148 @@ export default function History({
         )}
       </CollapsibleCard>
 
-      {/* Promedios */}
-      <section className="flex flex-col gap-2">
+      {conComida ? (
+        <>
+          {/* Promedios */}
+          <section className="flex flex-col gap-2">
+            <div className="grid grid-cols-3 gap-3">
+              <StatTile
+                label="Días"
+                value={avg.daysLogged}
+                suffix={`/${spanDays}`}
+              />
+              <StatTile label="Prom. kcal" value={avg.calories} />
+              <StatTile label="Prom. prot." value={avg.protein} suffix="g" />
+            </div>
+            {/* Sobre qué se promedia. Sin esto, "Prom. kcal" con la mitad de los
+                días sin comida registrada parece un diagnóstico y es un vacío. */}
+            {avg.daysWithFood > 0 && avg.daysWithFood < avg.daysLogged && (
+              <p className="text-center text-xs text-muted">
+                kcal y proteína promedian los {avg.daysWithFood} días con comida
+                registrada, no los {avg.daysLogged} con actividad.
+              </p>
+            )}
+          </section>
+
+          {porSemana && (
+            <p className="-mb-3 text-xs text-muted">
+              Más de un mes se muestra por semana: cada punto es el promedio de los
+              días que registraste esa semana.
+            </p>
+          )}
+
+          {/* Calorías netas por día */}
+          <CollapsibleCard
+            icon="🔥"
+            title={porSemana ? "Calorías netas por semana" : "Calorías netas"}
+            summary={`Prom. ${avg.calories} kcal · meta ${goals.calories}`}
+            defaultOpen
+          >
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={chartData} margin={chartMargin}>
+                <CartesianGrid vertical={false} stroke="var(--border)" />
+                <XAxis
+                  dataKey={xKey}
+                  interval={xInterval}
+                  {...axisProps}
+                  fontSize={12}
+                />
+                <YAxis {...axisProps} {...netAxis} />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  cursor={{ fill: "var(--border)", opacity: 0.4 }}
+                  formatter={(v) => [`${v} kcal`, "Neto"]}
+                />
+                <ReferenceLine
+                  y={goals.calories}
+                  stroke="var(--accent)"
+                  strokeDasharray="4 4"
+                />
+                <Bar dataKey="net" radius={[6, 6, 0, 0]}>
+                  {chartData.map((s) => (
+                    <Cell
+                      key={s.date}
+                      fill={
+                        s.net > goals.calories ? "var(--accent)" : "var(--primary)"
+                      }
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CollapsibleCard>
+
+          {/* Macros por día */}
+          <CollapsibleCard
+            icon="🍽️"
+            title={porSemana ? "Macros por semana (g)" : "Macros (g)"}
+            summary={`Prom. proteína ${avg.protein} g`}
+          >
+            <ResponsiveContainer width="100%" height={180}>
+              <LineChart data={chartData} margin={chartMargin}>
+                <CartesianGrid vertical={false} stroke="var(--border)" />
+                <XAxis
+                  dataKey={xKey}
+                  interval={xInterval}
+                  {...axisProps}
+                  fontSize={12}
+                />
+                <YAxis {...axisProps} {...macroAxis} />
+                <Tooltip contentStyle={tooltipStyle} />
+                <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
+                <Line
+                  type="monotone"
+                  dataKey="protein"
+                  name="Proteína"
+                  stroke="var(--primary)"
+                  strokeWidth={2}
+                  dot={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="carbs"
+                  name="Carbos"
+                  stroke="var(--accent)"
+                  strokeWidth={2}
+                  dot={false}
+                />
+                {/* Azul, no verde: `success` y `primary` son dos verdes casi
+                    iguales y esta línea era indistinguible de la de proteína. */}
+                <Line
+                  type="monotone"
+                  dataKey="fat"
+                  name="Grasas"
+                  stroke="var(--info)"
+                  strokeWidth={2}
+                  dot={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </CollapsibleCard>
+
+          {avg.daysLogged === 0 && (
+            <p className="text-center text-sm text-muted">
+              Registrá comidas y ejercicio para ver tu progreso acá.
+            </p>
+          )}
+        </>
+      ) : (
         <div className="grid grid-cols-3 gap-3">
           <StatTile
-            label="Días"
-            value={avg.daysLogged}
+            label="Días de entreno"
+            value={trainingDaysInRange}
             suffix={`/${spanDays}`}
           />
-          <StatTile label="Prom. kcal" value={avg.calories} />
-          <StatTile label="Prom. prot." value={avg.protein} suffix="g" />
+          <StatTile label="Series" value={setsInRange.length} />
+          <StatTile
+            label="Series por día"
+            value={
+              strengthDaysInRange
+                ? Math.round(setsInRange.length / strengthDaysInRange)
+                : 0
+            }
+          />
         </div>
-        {/* Sobre qué se promedia. Sin esto, "Prom. kcal" con la mitad de los
-            días sin comida registrada parece un diagnóstico y es un vacío. */}
-        {avg.daysWithFood > 0 && avg.daysWithFood < avg.daysLogged && (
-          <p className="text-center text-xs text-muted">
-            kcal y proteína promedian los {avg.daysWithFood} días con comida
-            registrada, no los {avg.daysLogged} con actividad.
-          </p>
-        )}
-      </section>
-
-      {porSemana && (
-        <p className="-mb-3 text-xs text-muted">
-          Más de un mes se muestra por semana: cada punto es el promedio de los
-          días que registraste esa semana.
-        </p>
-      )}
-
-      {/* Calorías netas por día */}
-      <CollapsibleCard
-        icon="🔥"
-        title={porSemana ? "Calorías netas por semana" : "Calorías netas"}
-        summary={`Prom. ${avg.calories} kcal · meta ${goals.calories}`}
-        defaultOpen
-      >
-        <ResponsiveContainer width="100%" height={180}>
-          <BarChart data={chartData} margin={chartMargin}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey={xKey}
-              interval={xInterval}
-              {...axisProps}
-              fontSize={12}
-            />
-            <YAxis {...axisProps} {...netAxis} />
-            <Tooltip
-              contentStyle={tooltipStyle}
-              cursor={{ fill: "var(--border)", opacity: 0.4 }}
-              formatter={(v) => [`${v} kcal`, "Neto"]}
-            />
-            <ReferenceLine
-              y={goals.calories}
-              stroke="var(--accent)"
-              strokeDasharray="4 4"
-            />
-            <Bar dataKey="net" radius={[6, 6, 0, 0]}>
-              {chartData.map((s) => (
-                <Cell
-                  key={s.date}
-                  fill={
-                    s.net > goals.calories ? "var(--accent)" : "var(--primary)"
-                  }
-                />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </CollapsibleCard>
-
-      {/* Macros por día */}
-      <CollapsibleCard
-        icon="🍽️"
-        title={porSemana ? "Macros por semana (g)" : "Macros (g)"}
-        summary={`Prom. proteína ${avg.protein} g`}
-      >
-        <ResponsiveContainer width="100%" height={180}>
-          <LineChart data={chartData} margin={chartMargin}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis
-              dataKey={xKey}
-              interval={xInterval}
-              {...axisProps}
-              fontSize={12}
-            />
-            <YAxis {...axisProps} {...macroAxis} />
-            <Tooltip contentStyle={tooltipStyle} />
-            <Legend iconType="plainline" wrapperStyle={{ fontSize: 12 }} />
-            <Line
-              type="monotone"
-              dataKey="protein"
-              name="Proteína"
-              stroke="var(--primary)"
-              strokeWidth={2}
-              dot={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="carbs"
-              name="Carbos"
-              stroke="var(--accent)"
-              strokeWidth={2}
-              dot={false}
-            />
-            {/* Azul, no verde: `success` y `primary` son dos verdes casi
-                iguales y esta línea era indistinguible de la de proteína. */}
-            <Line
-              type="monotone"
-              dataKey="fat"
-              name="Grasas"
-              stroke="var(--info)"
-              strokeWidth={2}
-              dot={false}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </CollapsibleCard>
-
-      {avg.daysLogged === 0 && (
-        <p className="text-center text-sm text-muted">
-          Registrá comidas y ejercicio para ver tu progreso acá.
-        </p>
       )}
 
       <ExportPanel

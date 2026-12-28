@@ -9,23 +9,25 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
+import type { Tab } from "@/lib/useSecciones";
 
-export type Tab = "chat" | "hoy" | "gym" | "progreso" | "historial";
-
-/** Orden de la barra. Lo usa además `page.tsx` para saber hacia qué lado animar. */
-export const TABS: { key: Tab; label: string; Icon: LucideIcon }[] = [
-  { key: "chat", label: "Chat", Icon: MessageCircle },
-  { key: "hoy", label: "Hoy", Icon: UtensilsCrossed },
-  { key: "gym", label: "Gym", Icon: Dumbbell },
-  { key: "progreso", label: "Progreso", Icon: TrendingUp },
-  { key: "historial", label: "Historial", Icon: CalendarDays },
-];
+/** Nombre e ícono de cada sección. Los comparten la barra y los ajustes. */
+export const TAB_INFO: Record<Tab, { label: string; Icon: LucideIcon }> = {
+  chat: { label: "Chat", Icon: MessageCircle },
+  hoy: { label: "Hoy", Icon: UtensilsCrossed },
+  gym: { label: "Gym", Icon: Dumbbell },
+  progreso: { label: "Progreso", Icon: TrendingUp },
+  historial: { label: "Historial", Icon: CalendarDays },
+};
 
 export default function BottomNav({
   tab,
+  tabs,
   onChange,
 }: {
   tab: Tab;
+  /** Las secciones a la vista, en orden (ver `lib/useSecciones.ts`). */
+  tabs: Tab[];
   onChange: (t: Tab) => void;
 }) {
   return (
@@ -34,7 +36,8 @@ export default function BottomNav({
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
       <div className="mx-auto flex w-full max-w-md">
-        {TABS.map(({ key, label, Icon }) => {
+        {tabs.map((key) => {
+          const { label, Icon } = TAB_INFO[key];
           const active = tab === key;
           return (
             <button

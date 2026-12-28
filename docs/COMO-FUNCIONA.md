@@ -53,17 +53,25 @@ Abrir app
 ¿Tiene perfil? ──no──► Onboarding (2 pasos) → calcula metas
    │ sí
    ▼
-CHAT (principal) ◄─► Hoy ◄─► Gym ◄─► Progreso ◄─► Historial  (tabs abajo)
+Tu pantalla de inicio · Chat ◄─► Hoy ◄─► Gym ◄─► Progreso ◄─► Historial  (tabs abajo)
 ```
 
 La **primera vez** que iniciás sesión, los datos que tuvieras guardados localmente (de antes de la nube) se **suben automáticamente** a tu cuenta.
 
 Los **5 tabs**:
-- **💬 Chat** — hablás y la IA registra. Es la pantalla de inicio. Confirma con un resumen de lo registrado y permite **deshacer** el último alta.
+- **💬 Chat** — hablás y la IA registra. Confirma con un resumen de lo registrado y permite **deshacer** el último alta.
 - **🍽️ Hoy** — resumen del día: score, calorías/macros, bienestar, suplementos, insights y timeline. Con las flechas **‹ ›** navegás a días anteriores y podés **completarlos** (ver §4).
 - **🏋️ Gym** — entrenamiento de fuerza: series/reps/peso, PR, volumen y progresión. También permite **cargar series de un día pasado**.
 - **📈 Progreso** — peso (con meta y predicción), medidas, fotos y metas personalizadas.
 - **📊 Historial** — gráficos de los últimos 7/30 días, rachas y logros, y exportación.
+
+### Ajustes: qué se ve y dónde abre
+- El engranaje **⚙️** del encabezado está en **todas** las pantallas y abre Ajustes. Ahí se elige **en qué pantalla abre la app** y **qué secciones se ven**. Ocultar no borra nada: es solo la vista.
+- **Punto de partida**: la cuenta del plan arranca en **Gym**, con Chat y Hoy ocultos (la usa para entrenar); el resto, con la app completa y el chat adelante.
+- La pantalla de inicio no se puede ocultar, así siempre queda por lo menos una.
+- Con **Hoy oculta** la app no lleva la alimentación: Historial cambia calorías y macros por días de entreno y series.
+- Perfil, vacaciones, avisos y cerrar sesión están también en Ajustes, porque vivían solo en Hoy y se iban con ella.
+- Es una preferencia **del dispositivo** (`localStorage`), que se lee antes que los datos de la cuenta: la app abre directo donde corresponde. Lógica en [`useSecciones.ts`](../src/lib/useSecciones.ts); UI en [`AjustesSheet.tsx`](../src/components/AjustesSheet.tsx).
 
 ---
 
@@ -284,6 +292,8 @@ congela los timers al mandar la PWA a segundo plano. Ahora:
 2. **Vercel Cron** (`vercel.json`) llama a `/api/push/manana` y `/api/push/noche`.
 3. `lib/pushServer.ts` lee los datos con el SDK **admin** de InstantDB, arma el
    mismo `AthleteState` que ve la pantalla y decide el mensaje (`lib/reminders.ts`).
+   Si hace una semana que no se carga comida, el aviso habla solo de entrenar:
+   reclamar cada noche la proteína a quien dejó de anotarla es ruido.
 4. El `push` del service worker lo muestra, con la app cerrada.
 
 Detalles que hacen falta saber:
@@ -348,7 +358,10 @@ src/
 │  ├─ CardioSheet.tsx      Alta de cardio con datos del reloj
 │  ├─ WatchScanButton.tsx  Captura del reloj → IA → formulario
 │  ├─ RestTimer.tsx        Cronómetro de descanso entre series
-│  ├─ AppHeader.tsx        Encabezado común a los cinco tabs (sticky)
+│  ├─ AppHeader.tsx        Encabezado común a los tabs (sticky)
+│  ├─ AjustesButton.tsx    El engranaje ⚙️ de todos los encabezados
+│  ├─ AjustesSheet.tsx     Pantalla de inicio, secciones a la vista y cuenta
+│  ├─ NotifSection.tsx     Avisos en este dispositivo (tarjeta del plan y Ajustes)
 │  ├─ DayNavigator.tsx     Navegador de días, compartido por Hoy y Entreno
 │  ├─ BottomNav.tsx        Navegación de tabs (con safe-area)
 │  ├─ ServiceWorker.tsx    Registro del service worker (PWA)
@@ -362,6 +375,7 @@ src/
 └─ lib/
    ├─ db.ts               Cliente y esquema de InstantDB
    ├─ useNutta.ts         Hook central de datos (query + mutaciones)
+   ├─ useSecciones.ts     Pantalla de inicio y secciones visibles
    ├─ athlete.ts          ★ Estado del atleta: cruza TODOS los datos
    ├─ body.ts             Composición corporal (peso + medidas → interpretación)
    ├─ meals.ts            "Te faltan 45 g de proteína" → comida concreta

@@ -53,6 +53,7 @@ function morning(
   state: AthleteState,
   planDay: PlanDay,
   vacation: Vacation | null,
+  conComida: boolean,
 ): Reminder {
   const rec = state.recovery.score;
   const partes: string[] = [];
@@ -62,12 +63,16 @@ function morning(
   if (vacation) {
     const { day, total } = vacationProgress(vacation, date);
     const proteina = `apuntá a ${Math.round(state.nutrition.goals.protein)} g de proteína`;
+    const movete =
+      "Movete un rato —en el Gym tenés la rutina corta, sin equipamiento—";
     // Si ya elegiste un día del plan para hoy, el aviso habla de ESE día: la
     // rutina corta es el default, no una imposición del modo.
     const que =
       planDay.dow === VACATION_DOW
-        ? `Movete un rato —en el Gym tenés la rutina corta, sin equipamiento— y ${proteina}`
-        : `Elegiste ${shortPlanLabel(planDay)} ${planDay.emoji}. ${capFirst(proteina)}`;
+        ? conComida
+          ? `${movete} y ${proteina}`
+          : movete
+        : `Elegiste ${shortPlanLabel(planDay)} ${planDay.emoji}${conComida ? `. ${capFirst(proteina)}` : ""}`;
     return {
       tag: `${date}:manana`,
       title: "🏖️ Modo vacaciones",
@@ -112,6 +117,7 @@ function evening(
   state: AthleteState,
   planDay: PlanDay,
   vacation: Vacation | null,
+  conComida: boolean,
 ): Reminder | null {
   // De vacaciones no hay aviso de noche. El de la noche existe para reclamar lo
   // que todavía se puede corregir, y en un viaje no hay nada que reclamar: el
@@ -119,7 +125,9 @@ function evening(
   if (vacation) return null;
 
   const { training, nutrition, meal } = state;
-  const faltaProteina = Math.round(nutrition.remaining.protein);
+  // Sin comidas cargadas la proteína del día da siempre cero: reclamarla todas
+  // las noches a quien dejó de anotar es ruido, no un dato.
+  const faltaProteina = conComida ? Math.round(nutrition.remaining.protein) : 0;
   // Un día "ligera" (12.000 pasos) no es no haber hecho nada: solo se reclama
   // el entreno cuando de verdad no hubo ni fuerza ni cardio.
   const sinEntrenar = !planDay.rest && !isTrainingKind(training.kind);
@@ -137,16 +145,20 @@ function evening(
 
   if (partes.length === 0) {
     // Nada que reclamar: se felicita solo si de verdad cumplió, y una vez.
-    const cumplio =
-      (planDay.rest || isTrainingKind(training.kind)) &&
-      Math.abs(nutrition.remaining.protein) <= 20;
+    // Sin comida que mirar, lo único que se puede haber cumplido es el entreno:
+    // un día de descanso no tiene nada que felicitar.
+    const cumplio = conComida
+      ? (planDay.rest || isTrainingKind(training.kind)) &&
+        Math.abs(nutrition.remaining.protein) <= 20
+      : isTrainingKind(training.kind);
     if (!cumplio) return null;
+    const detalle = conComida
+      ? `: ${nutrition.consumed.protein} g de proteína`
+      : "";
     return {
       tag: `${date}:noche`,
       title: "🔥 Día redondo",
-      body: `${DAY_KIND_EMOJI[training.kind]} Cumpliste el plan de hoy: ${
-        nutrition.consumed.protein
-      } g de proteína. Seguí así 💪`,
+      body: `${DAY_KIND_EMOJI[training.kind]} Cumpliste el plan de hoy${detalle}. Seguí así 💪`,
     };
   }
 
@@ -170,10 +182,12 @@ export function planReminder(params: {
   planDay: PlanDay;
   /** Tramo de vacaciones que cubre el día, si hay uno. */
   vacation?: Vacation | null;
+  /** Viene registrando comida. Si no, el aviso habla solo de entrenar. */
+  conComida: boolean;
 }): Reminder | null {
-  const { slot, date, state, planDay } = params;
+  const { slot, date, state, planDay, conComida } = params;
   const vacation = params.vacation ?? null;
   return slot === "manana"
-    ? morning(date, state, planDay, vacation)
-    : evening(date, state, planDay, vacation);
+    ? morning(date, state, planDay, vacation, conComida)
+    : evening(date, state, planDay, vacation, conComida);
 }
