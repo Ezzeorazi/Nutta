@@ -100,6 +100,26 @@ function espalda(p, k, w, l) {
     dot(p, e, V, w)
   );
 }
+/** Recorrido completo de una pieza, punto por punto, con la punta de flecha al llegar. */
+function traza(p, puntos, c, w, { punteada = false } = {}) {
+  const q = puntos.map(p),
+    n = Math.max(2, Math.round(w * q.length)),
+    s = q
+      .slice(0, n)
+      .map((x, i) => (i ? "L" : "M") + x[0].toFixed(1) + " " + x[1].toFixed(1))
+      .join(""),
+    linea = (col, g, o) =>
+      `<path d="${s}" fill="none" stroke="${col}" stroke-opacity="${o}" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round"${punteada ? ' stroke-dasharray="2 20"' : ""}/>`;
+  let punta = "";
+  if (!punteada && n == q.length) {
+    const B = q[n - 1],
+      d = nz(sub(B, q[n - 4])),
+      e = (k) =>
+        `${B[0] - d[0] * 30 - d[1] * 24 * k} ${B[1] - d[1] * 30 + d[0] * 24 * k}`;
+    punta = `<path d="M${e(1)}L${B[0]} ${B[1]}L${e(-1)}" fill="none" stroke="${c}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  return linea("#04140a", 17, 0.45) + linea(c, 10, 1) + punta;
+}
 export const MARCAS = {
   banca1({ k, w, proj: p }) {
     return (
@@ -1098,6 +1118,62 @@ export const MARCAS = {
       flecha(p, add(linea, k.sube, -0.03), add(cuello, k.sale, 0.05), V, w) +
       dot(p, cintura, W, w) +
       tag(p(cintura), "Estira", W, w, { dx: 210, dy: -150 })
+    );
+  },
+  // --- circuito de core: además de `k` reciben `K`, todas las poses del movimiento
+  core_arrastre({ k, p: r, w, proj: p }) {
+    const y = 0.012,
+      z = k.pesa[2] + 0.13,
+      hip = add(mid(k.hipL, k.hipR), [0, 0.1, 0]),
+      l = [0.27, 0, 0],
+      s = r < 0.5 ? 0.24 : -0.24; // para qué lado va esta mano
+    return (
+      flecha(p, [s, y, z], [-s, y, z], V, w) +
+      ln(p, sub(hip, l), add(hip, l), V, w, "", 10) +
+      dot(p, sub(hip, l), V, w) +
+      dot(p, add(hip, l), V, w) +
+      tag(p(hip), "Cadera quieta", V, w, { dx: 70, dy: -120 })
+    );
+  },
+  core_lenador({ K, w, proj: p }) {
+    return traza(
+      p,
+      K.map((x) => add(x.pesa, x.baja, 0.15)),
+      V,
+      w,
+    );
+  },
+  core_deadbug({ k, w, proj: p }) {
+    const c = k.cintura,
+      a = add(c, [0.2, 0, 0.17]),
+      b = add(c, [0.2, 0, -0.17]);
+    return (
+      ln(p, a, b, V, w, "", 10) +
+      dot(p, a, V, w) +
+      dot(p, b, V, w) +
+      tag(p(mid(a, b)), "Sin hueco", V, w, { dy: 130 })
+    );
+  },
+  core_vuelta({ K, w, proj: p }) {
+    return traza(
+      p,
+      K.map((x) => add(x.pesa, x.baja, 0.15)),
+      V,
+      w,
+      { punteada: true },
+    );
+  },
+  core_plancha_frente({ k, p: r, w, proj: p }) {
+    const s = mid(k.shL, k.shR),
+      h = add(mid(k.hipL, k.hipR), [0, 0.02, 0]),
+      a = mid(k.ankL, k.ankR),
+      mal = r < 0.6,
+      c = mal ? R : V;
+    return (
+      ln(p, s, h, c, w, "", 10) +
+      ln(p, h, a, c, w, "", 10) +
+      [s, h, a].map((x) => dot(p, x, c, w)).join("") +
+      tag(p(h), mal ? "Cadera caída  ✕" : "Todo en línea", c, w, { dy: -170 })
     );
   },
 };

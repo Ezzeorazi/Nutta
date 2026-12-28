@@ -1,6 +1,7 @@
-// Abre video.html de un ejercicio, lista para saltar a cualquier segundo.
+// Abre la página de un ejercicio (o de un circuito), lista para saltar a cualquier segundo.
 import { chromium } from "playwright";
 import { serve } from "./server.mjs";
+import { CIRCUITO } from "./web/guion.js";
 
 export async function abrir(ejercicio) {
   const { server, url } = await serve();
@@ -18,7 +19,8 @@ export async function abrir(ejercicio) {
     console.error("ERROR", e.message);
     process.exit(1);
   });
-  await page.goto(`${url}/video.html?n=${ejercicio}`);
+  const html = ejercicio in CIRCUITO ? "circuito" : "video";
+  await page.goto(`${url}/${html}.html?n=${ejercicio}`);
   await page.waitForFunction(() => window.done, null, { timeout: 60000 });
   return {
     page,

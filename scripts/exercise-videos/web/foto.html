@@ -12,7 +12,7 @@
   <script type="module">
     // Un cuadro suelto con el fondo claro de las fotos del catálogo (lo saca foto.mjs).
     import { makeStudio } from "./studio.js";
-    import { VIDEOS } from "./guion.js";
+    import { CIRCUITO, VIDEOS } from "./guion.js";
     const q = new URLSearchParams(location.search),
       n = q.get("n"),
       [az, el, d, x, y, z] = q.get("cam").split(",").map(Number),
@@ -36,7 +36,8 @@
     S.light(o, az * rad * 0.55);
     const k = S.pose(Number(q.get("p")));
     S.u.uLado.value = k.lado ?? 0;
-    for (const [m, v] of Object.entries(VIDEOS[n].m)) S.u[m].value = v;
+    const { m: musculos } = VIDEOS[n] ?? CIRCUITO.core.pasos.find((c) => c.n == n);
+    for (const [m, v] of Object.entries(musculos)) S.u[m].value = v;
     S.render();
     window.lista = true;
   </script>

@@ -150,7 +150,8 @@ export const WEEKLY_PLAN: PlanDay[] = [
       { name: "Skull Crusher", sets: "3 × 8-10", weight: "con barra Z" },
       { name: "Jalón de Tríceps en Cable", sets: "3 × 10-12", weight: "con cuerda" },
     ],
-    cardio: "10-15 min cinta",
+    // El circuito opcional (`lib/core.ts`) se sugiere este día: es el único empuje sin core.
+    cardio: "10-15 min cinta, o el core en rondas",
   },
   {
     dow: 5,

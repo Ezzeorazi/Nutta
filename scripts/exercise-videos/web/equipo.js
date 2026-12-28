@@ -131,6 +131,47 @@ function dumbbell() {
   }
   return g;
 }
+/** Pesa rusa, con el origen en el centro de la manija y la bola colgando hacia -y. */
+function pesaRusa() {
+  const curva = new THREE.CatmullRomCurve3(
+      [
+        [-0.062, -0.108, 0],
+        [-0.078, -0.055, 0],
+        [-0.070, -0.012, 0],
+        [-0.045, 0, 0],
+        [0, 0, 0],
+        [0.045, 0, 0],
+        [0.070, -0.012, 0],
+        [0.078, -0.055, 0],
+        [0.062, -0.108, 0],
+      ].map(V3),
+    ),
+    bola = mesh(new THREE.SphereGeometry(0.094, 48, 32), dark, [0, -0.154, 0]);
+  bola.scale.y = 0.93;
+  const g = G(
+    mesh(new THREE.TubeGeometry(curva, 64, 0.0155, 16), steel),
+    bola,
+    cyl(0.062, 0.012, dark, [0, -0.234, 0]), // la base plana
+  );
+  for (const s of [-1, 1]) {
+    const o = cyl(0.0185, 0.022, green, [s * 0.0715, -0.084, 0]);
+    o.rotation.z = s * -0.36;
+    const disco = mesh(new THREE.CircleGeometry(0.04, 40), green, [0, 0, 0]);
+    disco.position.set(0, -0.154, s * 0.0945);
+    if (s < 0) disco.rotation.y = Math.PI;
+    g.add(o, disco);
+  }
+  g.poner = (k) => {
+    const y = V3(k.baja).normalize().negate(),
+      x = V3(k.eje);
+    x.addScaledVector(y, -x.dot(y)).normalize();
+    g.position.set(...k.pesa);
+    g.quaternion.setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)),
+    );
+  };
+  return g;
+}
 /** Colchoneta en el piso, centrada en `[x, z]`. */
 function colchoneta(ancho, largo, [x, z]) {
   const m = box(ancho, 0.016, largo, green, [x, 0.008, z], 0.008);
@@ -1423,5 +1464,24 @@ export const GEAR = {
         );
       },
     };
+  },
+  arrastre() {
+    // sin colchoneta: la pesa tiene que deslizar sobre el piso
+    const p = pesaRusa();
+    return { g: G(p), up: p.poner };
+  },
+  lenador() {
+    const p = pesaRusa();
+    return { g: G(p, colchoneta(0.62, 0.8, [-0.06, -0.2])), up: p.poner };
+  },
+  deadbug() {
+    return { g: colchoneta(0.66, 1.85, [0, -0.02]), up() {} };
+  },
+  vuelta() {
+    const p = pesaRusa();
+    return { g: G(p, colchoneta(0.66, 0.8, [0, -0.2])), up: p.poner };
+  },
+  plancha_frente() {
+    return { g: colchoneta(0.66, 1.95, [0, -0.22]), up() {} };
   },
 };

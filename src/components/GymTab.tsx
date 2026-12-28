@@ -28,6 +28,7 @@ import DayNavigator from "@/components/DayNavigator";
 import ExerciseImage from "@/components/ExerciseImage";
 import ExercisePickerSheet from "@/components/ExercisePickerSheet";
 import CardioSheet from "@/components/CardioSheet";
+import CoreCard from "@/components/CoreCard";
 import PlanDayCard from "@/components/PlanDayCard";
 import RoutineEditorSheet from "@/components/RoutineEditorSheet";
 import type { ExerciseDraft } from "@/components/ExerciseEditor";
@@ -41,6 +42,7 @@ import Chip from "@/components/ui/Chip";
 import Stepper from "@/components/ui/Stepper";
 import { Field, inputCls } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
+import { coreHint, coreSuggested, isCoreEntry } from "@/lib/core";
 import { exerciseVideo } from "@/lib/exerciseVideos";
 import {
   bestScores,
@@ -91,6 +93,7 @@ import type { AthleteState } from "@/lib/athlete";
 import {
   COMMON_LIFTS,
   dayLabel,
+  shiftISO,
   type CustomExercise,
   type ExerciseKind,
   startOfLocalDayMs,
@@ -396,7 +399,12 @@ export default function GymTab({
     [strengthSets, viewDate],
   );
   const dayCardio = useMemo(
-    () => exercises.filter((e) => e.date === viewDate),
+    () => exercises.filter((e) => e.date === viewDate && !isCoreEntry(e)),
+    [exercises, viewDate],
+  );
+  // El circuito opcional se guarda con el cardio, pero se muestra en su tarjeta.
+  const dayCore = useMemo(
+    () => exercises.find((e) => e.date === viewDate && isCoreEntry(e)) ?? null,
     [exercises, viewDate],
   );
   const groups = useMemo(() => groupByExercise(daySets), [daySets]);
@@ -844,6 +852,33 @@ export default function GymTab({
             Armá tu rutina semanal
           </button>
         )
+      )}
+
+      {/* El core opcional: sugerido los jueves, a un toque cualquier otro día.
+          Va pegado a la rutina porque se decide al terminarla. */}
+      {(hasRoutine || dayCore) && (
+        <CoreCard
+          key={viewDate}
+          date={viewDate}
+          isToday={isToday}
+          suggested={hasPlan && !restDay && coreSuggested(planDay)}
+          hint={
+            // Es un consejo para decidir: sobre un día que ya pasó no hay nada
+            // que decidir.
+            isToday
+              ? coreHint({
+                  day: planDay,
+                  tomorrow: getPlanDay(shiftISO(viewDate, 1), plan),
+                  restDay,
+                  recovery: state.recovery.score,
+                })
+              : null
+          }
+          done={dayCore}
+          bodyWeight={bodyweightOn(viewDate)}
+          onAdd={onAddExercise}
+          onRemove={onRemoveExercise}
+        />
       )}
 
       {/* Sesión del día */}

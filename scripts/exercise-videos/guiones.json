@@ -390,5 +390,18 @@
       ["a", "Subí."],
       ["s4", "Tres series de doce a quince por lado. Arrancá liviano."]
     ]
+  },
+  "core": {
+    "id": "core-circuit",
+    "poster": 40,
+    "voz": [
+      ["intro", "Circuito de abdomen: cinco movimientos, uno atrás del otro."],
+      ["arrastre", "Arrastres. Cruzá la mano y llevá la pesa al otro lado, sin que la cadera se mueva. Cinco por lado."],
+      ["lenador", "Leñador. Subí la pesa en diagonal, girando el torso, y bajá lento. Diez por lado."],
+      ["deadbug", "Boca arriba. Estirá un brazo y la pierna contraria, con la cintura pegada al piso. Ocho por lado."],
+      ["vuelta", "Pasá la pesa alrededor del cuerpo, sin sacudir el torso. Ocho vueltas para cada lado."],
+      ["plancha_frente", "Y plancha. Apretá glúteos y abdomen, de treinta a cuarenta y cinco segundos."],
+      ["fin", "Descansá un minuto y repetí. Son tres rondas, y listo."]
+    ]
   }
 }

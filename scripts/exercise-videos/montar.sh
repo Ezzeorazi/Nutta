@@ -21,5 +21,6 @@ ffmpeg -v error -y -framerate 30 -i "cuadros/$n/%05d.jpg" -i "audio/$n.wav" \
   -c:v libx264 -preset slow -crf "${CRF:-22}" -profile:v high -level 4.1 -g 60 \
   -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
   -c:a aac -b:a 128k -ac 2 -movflags +faststart -shortest "$out/$id.mp4"
-ffmpeg -v error -y -i "cuadros/$n/00150.jpg" -vf scale=540:-2 -c:v libwebp -quality 78 "$out/$id.webp"
+poster=$(python3 -c "import json,sys; print('%05d' % json.load(open('guiones.json'))[sys.argv[1]].get('poster', 150))" "$n")
+ffmpeg -v error -y -i "cuadros/$n/$poster.jpg" -vf scale=540:-2 -c:v libwebp -quality 78 "$out/$id.webp"
 ls -l "$out/$id.mp4" "$out/$id.webp" | awk '{print $5, $9}'

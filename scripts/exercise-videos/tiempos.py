@@ -13,8 +13,8 @@ import soundfile as sf
 
 GUIONES = json.load(open("guiones.json"))
 # Las fases salen del mismo archivo que las muestra, para que no se desfasen.
-LEER = "import('./web/guion.js').then((m) => console.log(JSON.stringify(m.VIDEOS)))"
-VIDEOS = json.loads(subprocess.check_output(["node", "-e", LEER]))
+LEER = "import('./web/guion.js').then((m) => console.log(JSON.stringify([m.VIDEOS, m.CIRCUITO])))"
+VIDEOS, CIRCUITO = json.loads(subprocess.check_output(["node", "-e", LEER]))
 
 
 def dura(n, k):
@@ -27,6 +27,16 @@ SALIDA = "web/tiempos.json"
 tiempos = json.load(open(SALIDA)) if os.path.exists(SALIDA) else {}
 for n in sys.argv[1:] or GUIONES:
     guion = GUIONES[n]
+    if n in CIRCUITO:
+        # Una escena por frase, con aire para que el movimiento se vea entero.
+        aire = lambda k: 0.75 if k in ("intro", "fin") else 0.95
+        cortes, voz = [0.0], []
+        for k, _ in guion["voz"]:
+            voz.append((k, round(cortes[-1] + 0.35, 3)))
+            cortes.append(round(round((voz[-1][1] + dura(n, k) + aire(k)) * 30) / 30, 4))
+        tiempos[n] = dict(escenas=[list(x) for x in zip(cortes, cortes[1:])], voz=voz, ticks=[])
+        print(n, cortes[-1], "s", [round(b - a, 1) for a, b in tiempos[n]["escenas"]])
+        continue
     dichas = {k for k, _ in guion["voz"]}
     fases = [(f[0], f[3]) for f in VIDEOS[n]["s3"]["fases"]]
     largos = [

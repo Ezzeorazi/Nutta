@@ -585,6 +585,34 @@ def sabado():
         )
 
 
+def core():
+    medio = lambda k, n: (k[n + "L"] + k[n + "R"]) / 2
+    giro = lambda k, n: np.degrees(np.arctan2(*(k[n + "L"] - k[n + "R"])[[2, 0]]))
+
+    def fuera(k):
+        """Centímetros de la cadera por encima de la línea hombros-tobillos (negativo, caída)."""
+        s, h, a = (medio(k, n) for n in ("sh", "hip", "ank"))
+        t = (h[2] - a[2]) / (s[2] - a[2])
+        return round(100 * (h[1] - a[1] - t * (s[1] - a[1])), 1)
+
+    ks = [K("arrastre", p)[0] for p in np.linspace(0, 1, 13)]
+    caderas = np.array([medio(k, "hip") for k in ks])
+    print("arrastre: la cadera se mueve mm", np.ptp(caderas, 0).round(3) * 1000, "| sobre la línea cm", fuera(ks[0]))
+    for p in (0, 0.5, 1):
+        k, _ = K("lenador", p)
+        print("lenador p", p, "giro de hombros", round(giro(k, "sh")), "° | de cadera", round(giro(k, "hip")), "°")
+    y = ex.cuerpo("deadbug").H
+    # el hueco de la cintura: la piel de atrás, a la altura del ombligo, contra la colchoneta
+    zona = (np.abs(y[:, 0]) < 0.05) & (y[:, 1] > 1.06) & (y[:, 1] < 1.20)
+    for p in (0, 0.25, 0.75):
+        _, H = K("deadbug", p)
+        print("deadbug p", p, "hueco de la cintura mm", round(1000 * (H[: len(y)][zona, 1].min() - 0.016)))
+    ks = [K("vuelta", p)[0] for p in np.linspace(0, 1, 13)]
+    print("vuelta: el pecho se mueve mm", np.ptp([k["chest"] for k in ks], 0).round(3) * 1000)
+    for p in (0, 1):
+        print("plancha p", p, "cadera sobre la línea cm", fuera(K("plancha_frente", p)[0]))
+
+
 if __name__ == "__main__":
-    for dia in sys.argv[1:] or ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado"):
+    for dia in sys.argv[1:] or ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "core"):
         globals()[dia]()

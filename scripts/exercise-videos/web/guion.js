@@ -1859,3 +1859,130 @@ export const VIDEOS = {
     },
   },
 };
+
+// Un solo video para varios movimientos seguidos (lo muestra circuito.html).
+// ritmo: [segundos, p de llegada]; arranca en p0 y se repite hasta que termina la frase.
+// `ciclos` en cambio reparte esas vueltas enteras (p de 0 a 1) en lo que dura la escena, a
+// velocidad pareja: son las poses que ya traen adentro sus frenadas.
+export const CIRCUITO = {
+  core: {
+    titulo: "Core en rondas",
+    musculos: "ABDOMEN · OBLICUOS",
+    intro: {
+      de: "vuelta",
+      h: "Cinco movimientos, uno atrás del otro",
+      off: 90,
+      cam: [
+        [-52, 12, 4.7, [0, 0.66, 0]],
+        [-14, 12, 4.4, [0, 0.66, 0]],
+      ],
+      p0: 0,
+      ritmo: [[2.5, 1]],
+      suave: false,
+    },
+    fin: {
+      de: "plancha_frente",
+      h: "3 rondas",
+      off: 420,
+      cam: [
+        [58, 10, 7.0, [0, 0.26, -0.13]],
+        [46, 12, 6.8, [0, 0.26, -0.13]],
+      ],
+      p0: 1,
+      ritmo: [[30, 1]],
+      datos: [
+        ["Entre rondas", "60 s"],
+        ["En total", "~18 min"],
+      ],
+    },
+    pasos: [
+      {
+        n: "arrastre",
+        titulo: "Arrastres en plancha",
+        musculos: "OBLICUOS · ABDOMEN",
+        m: { uObl: 1, uAbs: 1 },
+        dosis: ["5", "por lado"],
+        h: "Que la cadera no se mueva",
+        d: "Pies bien abiertos; la mano cruza por debajo",
+        cam: [
+          [52, 15, 5.5, [0, 0.3, -0.06]],
+          [36, 17, 5.2, [0, 0.3, 0.0]],
+        ],
+        ciclos: 1,
+      },
+      {
+        n: "lenador",
+        titulo: "Leñador",
+        musculos: "OBLICUOS",
+        m: { uObl: 1, uAbs: 0.6 },
+        dosis: ["10", "por lado"],
+        h: "Gira el torso, no la cadera",
+        d: "Subí rápido en diagonal y bajá lento",
+        cam: [
+          [22, 9, 5.2, [0, 0.72, 0.08]],
+          [38, 9, 5.0, [0, 0.72, 0.08]],
+        ],
+        p0: 0,
+        ritmo: [
+          [0.35, 0],
+          [0.95, 1],
+          [0.3, 1],
+          [1.6, 0],
+        ],
+      },
+      {
+        n: "deadbug",
+        titulo: "Dead bug",
+        musculos: "ABDOMEN PROFUNDO",
+        m: { uObl: 0.5, uAbs: 1 },
+        dosis: ["8", "por lado"],
+        h: "Cintura pegada al piso",
+        d: "Si se despega, estirá menos la pierna",
+        cam: [
+          [58, 20, 6.8, [0, 0.36, 0.04]],
+          [46, 24, 6.8, [0, 0.36, 0.02]],
+        ],
+        ciclos: 1,
+      },
+      {
+        n: "vuelta",
+        titulo: "Around the world",
+        musculos: "OBLICUOS · ABDOMEN",
+        m: { uObl: 1, uAbs: 0.7 },
+        dosis: ["8", "para cada lado"],
+        h: "El torso no se sacude",
+        d: "Elegí una pesa liviana: manda el control",
+        cam: [
+          [28, 13, 5.0, [0, 0.7, 0]],
+          [44, 15, 4.8, [0, 0.7, 0]],
+        ],
+        p0: 0,
+        ritmo: [
+          [2.95, 1],
+          [0.15, 1],
+          [2.95, 0],
+          [0.15, 0],
+        ],
+      },
+      {
+        n: "plancha_frente",
+        titulo: "Plancha",
+        musculos: "ABDOMEN · GLÚTEOS",
+        m: { uObl: 0.6, uAbs: 1, uGlu: 0.6 },
+        dosis: ["30-45", "segundos"],
+        h: "Apretá glúteos y abdomen",
+        d: "Cuando se cae la cadera, cortá ahí",
+        cam: [
+          [62, 9, 6.9, [0, 0.26, -0.13]],
+          [50, 11, 6.6, [0, 0.26, -0.13]],
+        ],
+        p0: 0,
+        ritmo: [
+          [1.7, 0],
+          [0.8, 1],
+          [30, 1],
+        ],
+      },
+    ],
+  },
+};

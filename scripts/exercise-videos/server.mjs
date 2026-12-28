@@ -7,6 +7,7 @@ const ROOT = path.join(import.meta.dirname, "web");
 const TYPES = {
   ".js": "text/javascript",
   ".html": "text/html",
+  ".css": "text/css",
   ".json": "application/json",
   ".woff2": "font/woff2",
 };

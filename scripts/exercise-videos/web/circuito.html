@@ -1,0 +1,233 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./three/build/three.module.js",
+          "three/addons/": "./three/examples/jsm/"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="video.css" />
+    <style>
+      #lienzos {
+        isolation: isolate; /* el z-index de cada lienzo no tiene que tapar los textos */
+      }
+      .sh.b {
+        height: 900px;
+      }
+      .dosis {
+        display: flex;
+        align-items: baseline;
+        gap: 24px;
+        margin-bottom: 30px;
+        white-space: nowrap;
+      }
+      .dosis b {
+        font-size: 210px;
+        font-weight: 850;
+        line-height: 0.8;
+        letter-spacing: -0.05em;
+        color: #22c55e;
+      }
+      .dosis span {
+        font-size: 66px;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+      }
+      .esc h2 {
+        font-size: 74px;
+      }
+      #fin h2 {
+        font-size: 170px;
+        letter-spacing: -0.05em;
+        line-height: 0.9;
+      }
+      #fin ol {
+        list-style: none;
+        padding: 0;
+        margin-top: 44px;
+      }
+      #fin li {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding: 21px 0;
+        border-top: 2px solid #ffffff24;
+        font-size: 50px;
+        font-weight: 650;
+        letter-spacing: -0.02em;
+      }
+      #fin li span {
+        color: #4ade80;
+        font-size: 44px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="lienzos"></div>
+    <div class="sh t"></div>
+    <div class="sh b"></div>
+    <svg id="g" viewBox="0 0 1080 1920"></svg>
+    <div id="bar"></div>
+    <div id="textos"></div>
+    <script type="module">
+      // Varios movimientos en un video: cada escena tiene su propio estudio, y se
+      // funde con la anterior. El orden sale de CIRCUITO, los segundos de tiempos.json.
+      import { makeStudio } from "./studio.js";
+      import { CIRCUITO } from "./guion.js";
+      import { MARCAS } from "./marcas.js";
+      const n = new URLSearchParams(location.search).get("n"),
+        v = CIRCUITO[n],
+        B = (await (await fetch("tiempos.json")).json())[n].escenas,
+        END = B.at(-1)[1],
+        FUNDIDO = 0.34,
+        $ = (i) => document.getElementById(i);
+      const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
+        ss = (a, b, x) => {
+          x = cl((x - a) / (b - a));
+          return x * x * (3 - 2 * x);
+        },
+        mix = (a, b, t) => a + (b - a) * t;
+      const musculosDe = (e) => v.pasos.find((p) => p.n == e.de).m;
+      const escenas = [
+        {
+          ...v.intro,
+          n: v.intro.de,
+          m: musculosDe(v.intro),
+          rotulo: v.musculos,
+          tit: v.titulo,
+          html: `<h2>${v.intro.h}</h2>`,
+        },
+        ...v.pasos.map((p, i) => ({
+          ...p,
+          marcas: `${n}_${p.n}`,
+          rotulo: `${i + 1} DE ${v.pasos.length} · ${p.musculos}`,
+          tit: p.titulo,
+          html: `<div class="dosis"><b>${p.dosis[0]}</b><span>${p.dosis[1]}</span></div><h2>${p.h}</h2><p>${p.d}</p>`,
+        })),
+        {
+          ...v.fin,
+          n: v.fin.de,
+          m: musculosDe(v.fin),
+          rotulo: v.musculos,
+          tit: v.titulo,
+          id: "fin",
+          html:
+            `<h2>${v.fin.h}</h2><ol>` +
+            v.pasos
+              .map((p) => `<li>${p.titulo}<span>${p.dosis.join(" ")}</span></li>`)
+              .join("") +
+            `</ol><div id="dat">` +
+            v.fin.datos
+              .map((d) => `<div><small>${d[0]}</small><strong>${d[1]}</strong></div>`)
+              .join("") +
+            "</div>",
+        },
+      ];
+      $("bar").innerHTML = "<i><b></b></i>".repeat(escenas.length);
+      $("textos").innerHTML = escenas
+        .map(
+          (e) =>
+            `<div class="cab"><div id="mus">${e.rotulo}</div><div id="tit">${e.tit}</div></div><div class="esc" id="${e.id ?? ""}">${e.html}</div>`,
+        )
+        .join("");
+      const cabezas = [...document.querySelectorAll(".cab")],
+        pies = [...document.querySelectorAll(".esc")];
+      await document.fonts.load("800 80px Geist");
+      await document.fonts.ready;
+
+      // Cada estudio se arma recién cuando hace falta; dos escenas del mismo movimiento
+      // no lo comparten porque durante el fundido se ven las dos a la vez.
+      const estudios = [];
+      function estudio(i) {
+        return (estudios[i] ??= (async () => {
+          const c = document.createElement("canvas");
+          c.style.zIndex = i;
+          $("lienzos").append(c);
+          const S = await makeStudio(c, 1080, 1920, escenas[i].n);
+          S.lienzo = c;
+          S.cam.fov = 30;
+          S.cam.setViewOffset(1080, 1920, 0, escenas[i].off ?? 150, 1080, 1920);
+          return S;
+        })());
+      }
+      /** Dónde va el movimiento a los `t` segundos de empezada la escena. */
+      function recorrido(e, t, dura) {
+        if (e.ciclos) {
+          const x = e.ciclos * cl((t - 0.25) / (dura - 0.35));
+          return x === e.ciclos ? 1 : x % 1;
+        }
+        let u = Math.max(0, t) % e.ritmo.reduce((s, r) => s + r[0], 0),
+          p = e.p0;
+        for (const [d, a] of e.ritmo) {
+          if (u < d) return mix(p, a, e.suave === false ? u / d : ss(0, 1, u / d));
+          u -= d;
+          p = a;
+        }
+        return p;
+      }
+      function mostrar(S, e, t, dura) {
+        const u = cl(t / dura),
+          [a, b] = e.cam,
+          c = a.map((x, k) => (k < 3 ? mix(x, b[k], u) : x.map((y, j) => mix(y, b[3][j], u)))),
+          az = (c[0] * Math.PI) / 180,
+          el = (c[1] * Math.PI) / 180,
+          o = new S.THREE.Vector3(...c[3]);
+        S.cam.position.set(
+          o.x + Math.sin(az) * Math.cos(el) * c[2],
+          o.y + Math.sin(el) * c[2],
+          o.z + Math.cos(az) * Math.cos(el) * c[2],
+        );
+        S.cam.lookAt(o);
+        S.cam.updateMatrixWorld();
+        S.cam.updateProjectionMatrix();
+        S.light(o, az * 0.55);
+        const p = recorrido(e, t, dura),
+          k = S.pose(p);
+        S.u.uLado.value = k.lado ?? 0;
+        for (const m in e.m) S.u[m].value = e.m[m];
+        S.u.uPulse.value = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(t * 4.2));
+        S.render();
+        return { k, p };
+      }
+      window.seek = async (t) => {
+        const i = Math.max(0, B.findIndex((x) => t < x[1])),
+          [a, b] = B[i],
+          e = escenas[i],
+          entra = i ? ss(0, FUNDIDO, t - a) : 1,
+          S = await estudio(i),
+          antes = entra < 1 ? await estudio(i - 1) : null;
+        const { k, p } = mostrar(S, e, t - a, b - a);
+        if (antes) mostrar(antes, escenas[i - 1], t - B[i - 1][0], B[i - 1][1] - B[i - 1][0]);
+        for (const [j, x] of (await Promise.all(estudios)).entries())
+          if (x) x.lienzo.style.opacity = j == i ? entra : x === antes ? 1 : 0;
+        [...$("bar").children].forEach(
+          (x, j) => (x.firstChild.style.width = 100 * cl((t - B[j][0]) / (B[j][1] - B[j][0])) + "%"),
+        );
+        escenas.forEach((_, j) => {
+          const [ja, jb] = B[j],
+            s = j ? ss(ja + 0.12, ja + 0.42, t) : 1,
+            f = j < B.length - 1 ? 1 - ss(jb - 0.16, jb, t) : 1;
+          cabezas[j].style.opacity = pies[j].style.opacity = s * f;
+          pies[j].style.transform = `translateY(${(1 - s) * 34}px)`;
+        });
+        const proj = (q) => {
+            const u = new S.THREE.Vector3(...q).project(S.cam);
+            return [(u.x + 1) * 540, (1 - u.y) * 960];
+          },
+          w = cl((t - a - 0.75) / 0.6),
+          o = 1 - ss(b - 0.4, b - 0.12, t);
+        $("g").innerHTML =
+          e.marcas && w > 0 && o > 0
+            ? `<g opacity="${o}">${MARCAS[e.marcas]({ k, K: S.K, p, w, proj })}</g>`
+            : "";
+        return END;
+      };
+      window.D = END;
+      window.done = 1;
+    </script>
+  </body>
+</html>
