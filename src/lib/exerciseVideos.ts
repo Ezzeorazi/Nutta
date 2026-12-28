@@ -3,19 +3,28 @@
  *
  * Son animaciones propias de unos 15 segundos, en vertical, generadas con
  * `scripts/exercise-videos` y servidas desde `/public/videos` con el id del
- * ejercicio en el catálogo. Por ahora está el día de empuje (el lunes).
+ * ejercicio en el catálogo. Por ahora están el lunes (Empuje A)
+ * y el martes (Tirón A).
  */
 
 import { matchExercise } from "@/lib/exerciseDb";
 
 /** Ids del catálogo que ya tienen `<id>.mp4` y su póster `<id>.webp`. */
 const WITH_VIDEO = new Set([
+  // Lunes: Empuje A
   "paused-bench-press",
   "chest-press-machine",
   "ohp",
   "dips",
   "lateral-raise",
   "ab-wheel-rollout",
+  // Martes: Tirón A
+  "pendlay-row",
+  "neutral-grip-pull-ups",
+  "t-bar-row",
+  "dumbbell-reverse-fly",
+  "barbell-preacher-curl",
+  "captains-chair-knee-raise",
 ]);
 
 export type ExerciseVideo = { src: string; poster: string };
