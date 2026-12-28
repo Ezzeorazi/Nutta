@@ -1,0 +1,6 @@
+numpy
+scipy
+matplotlib
+soundfile
+sherpa-onnx==2.0.4
+faster-whisper==1.2.1

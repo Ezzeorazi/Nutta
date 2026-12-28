@@ -1,0 +1,63 @@
+{
+  "banca": {
+    "id": "paused-bench-press",
+    "voz": [
+      ["s1", "Juntá las escápulas y clavá los pies."],
+      ["s2", "Codos a cincuenta grados. Nunca a noventa."],
+      ["b", "Bajá en tres segundos, controlando."],
+      ["c", "Pausa."],
+      ["a", "¡Empujá fuerte!"],
+      ["s4", "Cuatro series de cinco a siete. Guardate una o dos en reserva."]
+    ]
+  },
+  "maquina": {
+    "id": "chest-press-machine",
+    "voz": [
+      ["s1", "Ajustá el asiento: manijas a la mitad del pecho."],
+      ["s2", "Codos un poco más abajo que los hombros."],
+      ["a", "Empujá sin trabar."],
+      ["b", "Volvé en tres, sentí cómo se estira el pecho."],
+      ["s4", "Tres series de ocho a diez. La última, casi al fallo."]
+    ]
+  },
+  "militar": {
+    "id": "ohp",
+    "voz": [
+      ["s1", "Glúteos y abdomen apretados. La espalda no se arquea."],
+      ["s2", "Antebrazos verticales, justo debajo de la barra."],
+      ["a", "¡Empujá fuerte!"],
+      ["b", "Bajá en tres, hasta la clavícula."],
+      ["s4", "Tres series de seis a ocho. Guardate una o dos en reserva."]
+    ]
+  },
+  "fondos": {
+    "id": "dips",
+    "voz": [
+      ["s1", "Inclinate treinta grados, así trabaja más el pecho."],
+      ["s2", "Los codos en diagonal, y los hombros lejos de las orejas."],
+      ["b", "Bajá en tres, hasta quedar paralelo al piso."],
+      ["a", "Subí sin envión."],
+      ["s4", "Tres series de seis a diez. Con asistencia, o con lastre."]
+    ]
+  },
+  "lateral": {
+    "id": "lateral-raise",
+    "voz": [
+      ["s1", "Codos apenas flexionados, brazos un poco adelante."],
+      ["s2", "Subí desde los codos, hasta la altura del hombro."],
+      ["a", "Subí sin envión."],
+      ["b", "Bajá en tres segundos, frenando el peso."],
+      ["s4", "Tres series de doce a quince, hasta casi el fallo."]
+    ]
+  },
+  "rueda": {
+    "id": "ab-wheel-rollout",
+    "voz": [
+      ["s1", "Cola adentro y abdomen apretado, antes de arrancar."],
+      ["s2", "Brazos estirados, y la espalda baja sin arquear."],
+      ["b", "Alejate en tres segundos, sin perder la postura."],
+      ["a", "Volvé con el abdomen."],
+      ["s4", "Tres series de ocho a doce, bien controladas."]
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "nutta-exercise-videos",
+  "private": true,
+  "type": "module",
+  "description": "Dependencias del generador de videos. No forma parte de la app.",
+  "dependencies": {
+    "@3sln/donki-lle-voice-multi": "0.1.1",
+    "@3sln/donki-lle-voice-multi-2": "0.1.1",
+    "@3sln/donki-lle-voice-multi-3": "0.1.1",
+    "@skillninja/shortmovie-telop-model-p0": "1.0.0",
+    "@skillninja/shortmovie-telop-model-p1": "1.0.0",
+    "@skillninja/shortmovie-telop-model-p2": "1.0.0",
+    "@skillninja/shortmovie-telop-model-p3": "1.0.0",
+    "geist": "1.10.0",
+    "playwright": "1.63.0",
+    "three": "0.188.0"
+  }
+}
