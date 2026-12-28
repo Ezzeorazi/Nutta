@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { db, id } from "@/lib/db";
+import { db, guardar, id } from "@/lib/db";
 import { downscaleImage } from "@/lib/image";
+import { useConsulta, useReconexion, type Query } from "@/lib/useConsulta";
 import { localDateFromMs, startOfLocalDayMs } from "@/lib/types";
 import type { Profile } from "@/lib/nutrition";
 import { caloriesFor, type DrinkOption } from "@/lib/drinks";
@@ -50,121 +51,182 @@ export type PushSubRecord = {
 };
 
 /**
+ * Los datos, partidos en grupos: una consulta por grupo.
+ *
+ * Antes era UNA con las 22 tablas y todo el historial. InstantDB corta lo que
+ * pase de 5 segundos, así que alcanzaba con que tardara esa para quedarse sin
+ * nada, y crecía con cada serie cargada. Partida, cada grupo tiene sus propios
+ * 5 segundos y si uno falla los demás siguen andando.
+ *
+ * El corte sigue lo que necesita cada pantalla, no el parecido entre tablas:
+ * - `base`: tablas chicas sin las que no se puede abrir (el perfil, y todo lo
+ *   que decide qué toca hoy). Los avisos van acá porque activarlos sin saber
+ *   si el teléfono ya estaba suscrito duplica la fila.
+ * - `entreno`: lo que más crece.
+ * - `comida` y `chat`: se piden solo si se usan (ver `useNutta`).
+ */
+const GRUPOS = {
+  base: {
+    profiles: {},
+    weights: {},
+    metrics: {},
+    vacations: {},
+    routineDays: {},
+    planSwaps: {},
+    planPicks: {},
+    customExercises: {},
+    pushSubs: {},
+  },
+  entreno: { strengthSets: {}, exercises: {} },
+  progreso: {
+    measures: {},
+    customGoals: {},
+    photos: {},
+    supplements: {},
+    supplementLogs: {},
+    memories: {},
+  },
+  comida: { foods: {}, drinks: {}, favorites: {}, recipes: {} },
+  chat: { messages: {} },
+} satisfies Record<string, Query>;
+
+export type Grupo = keyof typeof GRUPOS;
+
+/** Cómo viene cada grupo, para decidir qué se puede mostrar. */
+export type EstadoGrupo = {
+  /** Se pidió. `comida` y `chat` pueden no hacer falta. */
+  pedido: boolean;
+  /** Hay algo para mostrar, aunque sea la copia del teléfono. */
+  listo: boolean;
+  /** El error crudo mientras la base no conteste, o `null`. */
+  error: string | null;
+  /** Fallas seguidas. */
+  fallas: number;
+};
+
+/**
  * Capa de datos de Nutta sobre InstantDB.
  *
- * Centraliza auth, la query de las entidades del usuario, el filtrado por
+ * Centraliza auth, las consultas de las entidades del usuario, el filtrado por
  * `owner` (se consulta sin `where` y se filtra en cliente, ver db.ts) y las
  * mutaciones. Antes vivía todo dentro de page.tsx; extraerlo permite crecer
  * sin volver frágil la pantalla principal.
  */
-export function useNutta() {
+export function useNutta({
+  comida,
+  chat,
+}: {
+  /** Si hace falta traer las comidas. */
+  comida: boolean;
+  /** Si hace falta traer el historial del chat. */
+  chat: boolean;
+}) {
   const { isLoading: authLoading, user } = db.useAuth();
-  const {
-    isLoading: dataLoading,
-    data,
-    error: queryError,
-  } = db.useQuery(
-    user
-      ? {
-          profiles: {},
-          foods: {},
-          drinks: {},
-          exercises: {},
-          messages: {},
-          memories: {},
-          weights: {},
-          metrics: {},
-          measures: {},
-          supplements: {},
-          supplementLogs: {},
-          pushSubs: {},
-          strengthSets: {},
-          planSwaps: {},
-          planPicks: {},
-          routineDays: {},
-          customExercises: {},
-          vacations: {},
-          customGoals: {},
-          favorites: {},
-          recipes: {},
-          photos: {},
-        }
-      : null,
-  );
-
   const owner = user?.id;
 
-  /**
-   * La query falló (permisos, red, un namespace que el backend no conoce).
-   *
-   * Se expone en vez de tragarse: sin esto, un error se veía EXACTAMENTE igual
-   * que una cuenta vacía —`data` llega `undefined`, todas las listas quedan en
-   * cero— y la app te mandaba al onboarding como si fueras nuevo. El que lo
-   * completara terminaba con un perfil duplicado y un pesaje inventado encima
-   * de sus datos reales, que siguen ahí y no se pueden leer.
-   */
-  const dataError = queryError ? (queryError.message ?? "Error de conexión") : null;
+  // Una vez pedido, se queda: soltarlo al salir de la pantalla y volver a
+  // traerlo al entrar sería más trabajo para la base, no menos.
+  const [conComida, setConComida] = useState(comida);
+  if (comida && !conComida) setConComida(true);
+  const [conChat, setConChat] = useState(chat);
+  if (chat && !conChat) setConChat(true);
+
+  useReconexion();
+  const base = useConsulta(owner, GRUPOS.base);
+  const entreno = useConsulta(owner, GRUPOS.entreno);
+  const progreso = useConsulta(owner, GRUPOS.progreso);
+  const comidas = useConsulta(owner, conComida ? GRUPOS.comida : null);
+  const mensajes = useConsulta(owner, conChat ? GRUPOS.chat : null);
+
+  const estadoDe = (
+    c: { data: unknown; error: string | null; fallas: number },
+    pedido = true,
+  ): EstadoGrupo => ({
+    pedido,
+    listo: c.data !== undefined,
+    error: c.error,
+    fallas: c.fallas,
+  });
+  const grupos: Record<Grupo, EstadoGrupo> = {
+    base: estadoDe(base),
+    entreno: estadoDe(entreno),
+    progreso: estadoDe(progreso),
+    comida: estadoDe(comidas, conComida),
+    chat: estadoDe(mensajes, conChat),
+  };
+  const reintentar = () => {
+    for (const c of [base, entreno, progreso, comidas, mensajes])
+      if (c.error) c.reintentar();
+  };
+
+  const data = {
+    ...base.data,
+    ...entreno.data,
+    ...progreso.data,
+    ...comidas.data,
+    ...mensajes.data,
+  };
 
   // El `date` efectivo se deriva del createdAt LOCAL (con fallback al date
   // guardado): así los registros quedan en el día correcto aunque se hayan
   // guardado en UTC (bug histórico), sin esperar la migración.
   const foods = (
-    (data?.foods ?? []) as unknown as (FoodEntry & { owner: string })[]
+    (data.foods ?? []) as unknown as (FoodEntry & { owner: string })[]
   )
     .filter((f) => f.owner === owner)
     .map((f) => (f.createdAt ? { ...f, date: localDateFromMs(f.createdAt) } : f));
   const drinks = (
-    (data?.drinks ?? []) as unknown as (DrinkEntry & { owner: string })[]
+    (data.drinks ?? []) as unknown as (DrinkEntry & { owner: string })[]
   )
     .filter((d) => d.owner === owner)
     .map((d) => (d.createdAt ? { ...d, date: localDateFromMs(d.createdAt) } : d));
   const exercises = (
-    (data?.exercises ?? []) as unknown as (ExerciseEntry & { owner: string })[]
+    (data.exercises ?? []) as unknown as (ExerciseEntry & { owner: string })[]
   )
     .filter((e) => e.owner === owner)
     .map((e) => (e.createdAt ? { ...e, date: localDateFromMs(e.createdAt) } : e));
   const messages = (
-    (data?.messages ?? []) as unknown as (ChatMessage & { owner: string })[]
+    (data.messages ?? []) as unknown as (ChatMessage & { owner: string })[]
   )
     .filter((m) => m.owner === owner)
     .sort((a, b) => a.createdAt - b.createdAt);
   const memories = (
-    (data?.memories ?? []) as unknown as (MemoryFact & { owner: string })[]
+    (data.memories ?? []) as unknown as (MemoryFact & { owner: string })[]
   )
     .filter((m) => m.owner === owner)
     .sort((a, b) => b.createdAt - a.createdAt);
   const weights = (
-    (data?.weights ?? []) as unknown as (WeightEntry & { owner: string })[]
+    (data.weights ?? []) as unknown as (WeightEntry & { owner: string })[]
   )
     .filter((w) => w.owner === owner)
     .sort((a, b) => a.date.localeCompare(b.date));
   const metrics = (
-    (data?.metrics ?? []) as unknown as (DailyMetrics & { owner: string })[]
+    (data.metrics ?? []) as unknown as (DailyMetrics & { owner: string })[]
   )
     .filter((m) => m.owner === owner)
     .map((m) => (m.createdAt ? { ...m, date: localDateFromMs(m.createdAt) } : m));
   const measures = (
-    (data?.measures ?? []) as unknown as (MeasureEntry & { owner: string })[]
+    (data.measures ?? []) as unknown as (MeasureEntry & { owner: string })[]
   )
     .filter((m) => m.owner === owner)
     .sort((a, b) => a.date.localeCompare(b.date));
   const supplements = (
-    (data?.supplements ?? []) as unknown as (Supplement & { owner: string })[]
+    (data.supplements ?? []) as unknown as (Supplement & { owner: string })[]
   )
     .filter((s) => s.owner === owner)
     .sort((a, b) => a.createdAt - b.createdAt);
   const supplementLogs = (
-    (data?.supplementLogs ?? []) as unknown as (SupplementLog & {
+    (data.supplementLogs ?? []) as unknown as (SupplementLog & {
       owner: string;
     })[]
   )
     .filter((s) => s.owner === owner)
     .map((s) => (s.createdAt ? { ...s, date: localDateFromMs(s.createdAt) } : s));
   const pushSubs = (
-    (data?.pushSubs ?? []) as unknown as (PushSubRecord & { owner: string })[]
+    (data.pushSubs ?? []) as unknown as (PushSubRecord & { owner: string })[]
   ).filter((s) => s.owner === owner);
   const strengthSets = (
-    (data?.strengthSets ?? []) as unknown as (StrengthSet & {
+    (data.strengthSets ?? []) as unknown as (StrengthSet & {
       owner: string;
     })[]
   )
@@ -174,17 +236,17 @@ export function useNutta() {
   // Los cambios de ejercicio guardan su `date` de entrada (no hay filas
   // viejas mal-fechadas que corregir), así que se lee tal cual.
   const planSwaps = (
-    (data?.planSwaps ?? []) as unknown as (PlanSwap & { owner: string })[]
+    (data.planSwaps ?? []) as unknown as (PlanSwap & { owner: string })[]
   )
     .filter((s) => s.owner === owner)
     .sort((a, b) => a.createdAt - b.createdAt);
   // Días del plan elegidos a mano, por fecha (modo vacaciones).
   const planPicks = (
-    (data?.planPicks ?? []) as unknown as (PlanPick & { owner: string })[]
+    (data.planPicks ?? []) as unknown as (PlanPick & { owner: string })[]
   ).filter((p) => p.owner === owner);
   // Días de la rutina editados (ver `lib/routine.ts`).
   const routineDays: RoutineDayRecord[] = (
-    (data?.routineDays ?? []) as unknown as (Omit<RoutineDayRecord, "exercises"> & {
+    (data.routineDays ?? []) as unknown as (Omit<RoutineDayRecord, "exercises"> & {
       owner: string;
       exercises: string;
     })[]
@@ -193,29 +255,29 @@ export function useNutta() {
     .map((d) => ({ ...d, exercises: parseRoutineExercises(d.exercises) }));
   // Ejercicios propios y overrides de medición/foto del catálogo.
   const customExercises = (
-    (data?.customExercises ?? []) as unknown as (CustomExercise & { owner: string })[]
+    (data.customExercises ?? []) as unknown as (CustomExercise & { owner: string })[]
   )
     .filter((c) => c.owner === owner)
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
   // Tramos de vacaciones, del más reciente al más viejo: el activo, si hay
   // uno, es el primero que cubra el día que se esté mirando.
   const vacations = (
-    (data?.vacations ?? []) as unknown as (Vacation & { owner: string })[]
+    (data.vacations ?? []) as unknown as (Vacation & { owner: string })[]
   )
     .filter((v) => v.owner === owner)
     .sort((a, b) => b.start.localeCompare(a.start));
   const customGoals = (
-    (data?.customGoals ?? []) as unknown as (CustomGoal & { owner: string })[]
+    (data.customGoals ?? []) as unknown as (CustomGoal & { owner: string })[]
   )
     .filter((g) => g.owner === owner)
     .sort((a, b) => a.createdAt - b.createdAt);
   const favorites = (
-    (data?.favorites ?? []) as unknown as (FavoriteFood & { owner: string })[]
+    (data.favorites ?? []) as unknown as (FavoriteFood & { owner: string })[]
   )
     .filter((f) => f.owner === owner)
     .sort((a, b) => b.createdAt - a.createdAt);
   const recipes: Recipe[] = (
-    (data?.recipes ?? []) as unknown as {
+    (data.recipes ?? []) as unknown as {
       id: string;
       owner: string;
       name: string;
@@ -236,7 +298,7 @@ export function useNutta() {
       return { id: r.id, name: r.name, items, createdAt: r.createdAt };
     });
   const photoRecords = (
-    (data?.photos ?? []) as unknown as (PhotoEntry & { owner: string })[]
+    (data.photos ?? []) as unknown as (PhotoEntry & { owner: string })[]
   )
     .filter((p) => p.owner === owner)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -276,7 +338,7 @@ export function useNutta() {
     url: photoUrls[p.path],
   }));
   const profileRec = (
-    (data?.profiles ?? []) as unknown as (Profile & {
+    (data.profiles ?? []) as unknown as (Profile & {
       id: string;
       owner: string;
     })[]
@@ -293,11 +355,17 @@ export function useNutta() {
       }
     : null) as Profile | null;
 
+  // Las dos migraciones de abajo escriben según lo que leen, así que esperan a
+  // tener leído TODO lo que tocan y a que la base esté contestando.
+  const leido = (g: EstadoGrupo) => g.listo && !g.error;
+  const baseLista = leido(grupos.base);
+  const todoLeido = leido(grupos.entreno) && leido(grupos.comida);
+
   // Migración única de los datos locales (localStorage) a la cuenta.
   useEffect(() => {
-    // Con la query caída no se migra NADA: lo que hay en la base es ilegible,
-    // así que copiar encima solo puede duplicar.
-    if (!user || dataLoading || dataError) return;
+    // Sin saber qué hay en la base no se migra NADA: copiar encima solo puede
+    // duplicar.
+    if (!user || !baseLista) return;
     if (localStorage.getItem("nutta.migrated")) return;
     try {
       const lsFoods = JSON.parse(localStorage.getItem("nutta.foods") || "[]");
@@ -350,12 +418,12 @@ export function useNutta() {
     } catch {
       // si algo falla, no bloquea la app
     }
-  }, [user, dataLoading, dataError, profileId]);
+  }, [user, baseLista, profileId]);
 
   // Migración única: corrige el `date` de registros mal-fechados por el bug de
   // UTC, reescribiéndolo con el día LOCAL de su createdAt.
   useEffect(() => {
-    if (!user || dataLoading || dataError) return;
+    if (!user || !todoLeido) return;
     if (localStorage.getItem("nutta.datefix.v1")) return;
     try {
       const txns = [];
@@ -385,12 +453,12 @@ export function useNutta() {
       // no bloquea la app
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, dataLoading, dataError]);
+  }, [user, todoLeido]);
 
   const saveProfile = (p: Profile) => {
     if (!user) return;
-    if (profileId) db.transact(db.tx.profiles[profileId].update(p));
-    else db.transact(db.tx.profiles[id()].update({ owner: user.id, ...p }));
+    if (profileId) guardar(db.tx.profiles[profileId].update(p));
+    else guardar(db.tx.profiles[id()].update({ owner: user.id, ...p }));
 
     // El peso del onboarding siembra la serie de la balanza. Sin esto los dos
     // valores nacen separados: el perfil dice 94 para siempre y la balanza
@@ -399,7 +467,7 @@ export function useNutta() {
     // `effectiveWeight`), así que solo se siembra si todavía no hay ninguno.
     if (weights.length === 0 && p.weight > 0) {
       const todayISO = localDateFromMs(Date.now());
-      db.transact(
+      guardar(
         db.tx.weights[id()].update({
           owner: user.id,
           date: todayISO,
@@ -414,7 +482,7 @@ export function useNutta() {
   const addFood = (entry: FoodEntry) => {
     if (!user) return null;
     const fid = id();
-    db.transact(
+    guardar(
       db.tx.foods[fid].update({
         owner: user.id,
         date: entry.date,
@@ -430,7 +498,7 @@ export function useNutta() {
     );
     return fid;
   };
-  const removeFood = (fid: string) => db.transact(db.tx.foods[fid].delete());
+  const removeFood = (fid: string) => guardar(db.tx.foods[fid].delete());
 
   /**
    * Registra un trago/cerveza del catálogo en la porción indicada. Las kcal se
@@ -445,7 +513,7 @@ export function useNutta() {
   ) => {
     if (!user) return null;
     const did = id();
-    db.transact(
+    guardar(
       db.tx.drinks[did].update({
         owner: user.id,
         date,
@@ -461,7 +529,7 @@ export function useNutta() {
     );
     return did;
   };
-  const removeDrink = (did: string) => db.transact(db.tx.drinks[did].delete());
+  const removeDrink = (did: string) => guardar(db.tx.drinks[did].delete());
 
   const addFavorite = (fav: Omit<FavoriteFood, "id" | "createdAt">) => {
     if (!user || !fav.name.trim()) return;
@@ -469,7 +537,7 @@ export function useNutta() {
       (f) => f.name.toLowerCase() === fav.name.trim().toLowerCase(),
     );
     if (dup) return;
-    db.transact(
+    guardar(
       db.tx.favorites[id()].update({
         owner: user.id,
         name: fav.name.trim(),
@@ -483,11 +551,11 @@ export function useNutta() {
     );
   };
   const removeFavorite = (fid: string) =>
-    db.transact(db.tx.favorites[fid].delete());
+    guardar(db.tx.favorites[fid].delete());
 
   const addRecipe = (name: string, items: RecipeItem[]) => {
     if (!user || !name.trim() || items.length === 0) return;
-    db.transact(
+    guardar(
       db.tx.recipes[id()].update({
         owner: user.id,
         name: name.trim(),
@@ -497,13 +565,13 @@ export function useNutta() {
     );
   };
   const removeRecipe = (rid: string) =>
-    db.transact(db.tx.recipes[rid].delete());
+    guardar(db.tx.recipes[rid].delete());
 
   /** Agrega un ejercicio de cardio. Devuelve el id creado (para deshacer). */
   const addExercise = (entry: ExerciseEntry) => {
     if (!user) return null;
     const eid = id();
-    db.transact(
+    guardar(
       db.tx.exercises[eid].update({
         owner: user.id,
         date: entry.date,
@@ -522,13 +590,13 @@ export function useNutta() {
     return eid;
   };
   const removeExercise = (eid: string) =>
-    db.transact(db.tx.exercises[eid].delete());
+    guardar(db.tx.exercises[eid].delete());
 
   /** Agrega un mensaje al historial del chat. Devuelve su id. */
   const addMessage = (role: ChatMessage["role"], text: string) => {
     if (!user) return null;
     const mid = id();
-    db.transact(
+    guardar(
       db.tx.messages[mid].update({
         owner: user.id,
         role,
@@ -539,7 +607,7 @@ export function useNutta() {
     return mid;
   };
   const removeMessage = (mid: string) =>
-    db.transact(db.tx.messages[mid].delete());
+    guardar(db.tx.messages[mid].delete());
 
   /** Guarda un hecho en la memoria del usuario (evita duplicar textos iguales). */
   const addMemory = (kind: MemoryKind, text: string) => {
@@ -551,7 +619,7 @@ export function useNutta() {
     );
     if (dup) return dup.id;
     const mid = id();
-    db.transact(
+    guardar(
       db.tx.memories[mid].update({
         owner: user.id,
         kind,
@@ -562,14 +630,14 @@ export function useNutta() {
     return mid;
   };
   const removeMemory = (mid: string) =>
-    db.transact(db.tx.memories[mid].delete());
+    guardar(db.tx.memories[mid].delete());
 
   const targetWeight = (
     profileRec as unknown as { targetWeight?: number } | undefined
   )?.targetWeight;
   const setTargetWeight = (kg: number) => {
     if (!profileId) return;
-    db.transact(db.tx.profiles[profileId].update({ targetWeight: kg }));
+    guardar(db.tx.profiles[profileId].update({ targetWeight: kg }));
   };
 
   /** Registra el peso del día (upsert: si ya hay uno ese día, lo actualiza). */
@@ -579,7 +647,7 @@ export function useNutta() {
       | (WeightEntry & { id: string })
       | undefined;
     const wid = existing?.id ?? id();
-    db.transact(
+    guardar(
       db.tx.weights[wid].update({
         owner: user.id,
         date,
@@ -589,7 +657,7 @@ export function useNutta() {
     );
   };
   const removeWeight = (wid: string) =>
-    db.transact(db.tx.weights[wid].delete());
+    guardar(db.tx.weights[wid].delete());
 
   /** Registra una medida corporal del día (upsert por parte + día). */
   const addMeasure = (part: BodyPart, cm: number, date: string) => {
@@ -598,7 +666,7 @@ export function useNutta() {
       (m) => m.part === part && m.date === date,
     ) as (MeasureEntry & { id: string }) | undefined;
     const mid = existing?.id ?? id();
-    db.transact(
+    guardar(
       db.tx.measures[mid].update({
         owner: user.id,
         date,
@@ -609,7 +677,7 @@ export function useNutta() {
     );
   };
   const removeMeasure = (mid: string) =>
-    db.transact(db.tx.measures[mid].delete());
+    guardar(db.tx.measures[mid].delete());
 
   const addSupplement = (
     name: string,
@@ -620,7 +688,7 @@ export function useNutta() {
     protein?: number,
   ) => {
     if (!user || !name.trim()) return;
-    db.transact(
+    guardar(
       db.tx.supplements[id()].update({
         owner: user.id,
         name: name.trim(),
@@ -634,7 +702,7 @@ export function useNutta() {
     );
   };
   const removeSupplement = (sid: string) =>
-    db.transact(db.tx.supplements[sid].delete());
+    guardar(db.tx.supplements[sid].delete());
 
   /**
    * Guarda (o actualiza) la suscripción push de ESTE dispositivo. Se identifica
@@ -647,7 +715,7 @@ export function useNutta() {
   ) => {
     if (!user) return;
     const existing = pushSubs.find((s) => s.endpoint === keys.endpoint);
-    db.transact(
+    guardar(
       db.tx.pushSubs[existing?.id ?? id()].update({
         owner: user.id,
         endpoint: keys.endpoint,
@@ -661,7 +729,7 @@ export function useNutta() {
 
   const removePushSub = (endpoint: string) => {
     const existing = pushSubs.find((s) => s.endpoint === endpoint);
-    if (existing) db.transact(db.tx.pushSubs[existing.id].delete());
+    if (existing) guardar(db.tx.pushSubs[existing.id].delete());
   };
 
   /**
@@ -680,7 +748,7 @@ export function useNutta() {
   ) => {
     if (!user || !exercise.trim() || !(reps > 0)) return null;
     const sid = id();
-    db.transact(
+    guardar(
       db.tx.strengthSets[sid].update({
         owner: user.id,
         date,
@@ -694,12 +762,12 @@ export function useNutta() {
     return sid;
   };
   const removeSet = (sid: string) =>
-    db.transact(db.tx.strengthSets[sid].delete());
+    guardar(db.tx.strengthSets[sid].delete());
 
   /** Corrige reps/peso de una serie ya cargada (no toca su día ni su orden). */
   const updateSet = (sid: string, reps: number, weight: number) => {
     if (!user || !(reps > 0)) return;
-    db.transact(
+    guardar(
       db.tx.strengthSets[sid].update({ reps, weight: weight || 0 }),
     );
   };
@@ -711,7 +779,7 @@ export function useNutta() {
   const swapExercise = (date: string, from: string, to: string) => {
     if (!user || !from.trim() || !to.trim()) return;
     const existing = planSwaps.find((s) => s.date === date && s.from === from);
-    db.transact(
+    guardar(
       db.tx.planSwaps[existing?.id ?? id()].update({
         owner: user.id,
         date,
@@ -725,7 +793,7 @@ export function useNutta() {
   /** Vuelve al ejercicio original del plan. */
   const undoSwap = (date: string, from: string) => {
     const existing = planSwaps.find((s) => s.date === date && s.from === from);
-    if (existing) db.transact(db.tx.planSwaps[existing.id].delete());
+    if (existing) guardar(db.tx.planSwaps[existing.id].delete());
   };
 
   /**
@@ -744,7 +812,7 @@ export function useNutta() {
             sets: e.sets.trim(),
             ...(e.weight?.trim() ? { weight: e.weight.trim() } : {}),
           }));
-    db.transact(
+    guardar(
       db.tx.routineDays[existing?.id ?? id()].update({
         owner: user.id,
         dow: day.dow,
@@ -761,7 +829,7 @@ export function useNutta() {
   /** Vuelve ese día al plan fijo (o a "sin rutina", si no hay plan). */
   const resetRoutineDay = (dow: number) => {
     const existing = routineDays.find((d) => d.dow === dow);
-    if (existing) db.transact(db.tx.routineDays[existing.id].delete());
+    if (existing) guardar(db.tx.routineDays[existing.id].delete());
   };
 
   /**
@@ -782,7 +850,7 @@ export function useNutta() {
       : customExercises.find(
           (c) => c.name.trim().toLowerCase() === name.toLowerCase(),
         );
-    db.transact(
+    guardar(
       db.tx.customExercises[existing?.id ?? id()].update({
         owner: user.id,
         name,
@@ -796,7 +864,7 @@ export function useNutta() {
 
   /** Borra un ejercicio propio. Sus series quedan: se guardan por nombre. */
   const removeCustomExercise = (cid: string) =>
-    db.transact(db.tx.customExercises[cid].delete());
+    guardar(db.tx.customExercises[cid].delete());
 
   const addGoal = (
     kind: GoalKind,
@@ -805,7 +873,7 @@ export function useNutta() {
     ref?: string,
   ) => {
     if (!user || !label.trim() || !(target > 0)) return;
-    db.transact(
+    guardar(
       db.tx.customGoals[id()].update({
         owner: user.id,
         kind,
@@ -817,7 +885,7 @@ export function useNutta() {
     );
   };
   const removeGoal = (gid: string) =>
-    db.transact(db.tx.customGoals[gid].delete());
+    guardar(db.tx.customGoals[gid].delete());
 
   /** Sube una foto de progreso (la redimensiona antes) y guarda su metadata. */
   const addPhoto = async (file: File, date: string) => {
@@ -838,7 +906,7 @@ export function useNutta() {
     );
   };
   const removePhoto = (photoId: string, path: string) => {
-    db.transact(db.tx.photos[photoId].delete());
+    guardar(db.tx.photos[photoId].delete());
     void db.storage.delete(path).catch(() => {});
   };
 
@@ -849,10 +917,10 @@ export function useNutta() {
       (l) => l.supId === supId && l.date === date,
     ) as (SupplementLog & { id: string }) | undefined;
     if (existing) {
-      db.transact(db.tx.supplementLogs[existing.id].delete());
+      guardar(db.tx.supplementLogs[existing.id].delete());
     } else {
       const sup = supplements.find((s) => s.id === supId);
-      db.transact(
+      guardar(
         db.tx.supplementLogs[id()].update({
           owner: user.id,
           supId,
@@ -874,13 +942,13 @@ export function useNutta() {
     ) as (SupplementLog & { id: string }) | undefined;
     const q = Math.max(0, Math.round(qty));
     if (q === 0) {
-      if (existing) db.transact(db.tx.supplementLogs[existing.id].delete());
+      if (existing) guardar(db.tx.supplementLogs[existing.id].delete());
       return;
     }
     if (existing) {
-      db.transact(db.tx.supplementLogs[existing.id].update({ qty: q }));
+      guardar(db.tx.supplementLogs[existing.id].update({ qty: q }));
     } else {
-      db.transact(
+      guardar(
         db.tx.supplementLogs[id()].update({
           owner: user.id,
           supId,
@@ -900,7 +968,7 @@ export function useNutta() {
     if (!user) return;
     const existing = planPicks.find((p) => p.date === date);
     const pid = existing?.id ?? id();
-    db.transact(
+    guardar(
       db.tx.planPicks[pid].update({
         owner: user.id,
         date,
@@ -913,7 +981,7 @@ export function useNutta() {
   /** Vuelve al default del día (la rutina corta de viaje). */
   const clearPlanPick = (date: string) => {
     const existing = planPicks.find((p) => p.date === date);
-    if (existing) db.transact(db.tx.planPicks[existing.id].delete());
+    if (existing) guardar(db.tx.planPicks[existing.id].delete());
   };
 
   /**
@@ -930,11 +998,11 @@ export function useNutta() {
         end: end > overlap.end ? end : overlap.end,
         ...(label?.trim() ? { label: label.trim() } : {}),
       };
-      db.transact(db.tx.vacations[overlap.id].update(merged));
+      guardar(db.tx.vacations[overlap.id].update(merged));
       return overlap.id;
     }
     const vid = id();
-    db.transact(
+    guardar(
       db.tx.vacations[vid].update({
         owner: user.id,
         start,
@@ -955,23 +1023,23 @@ export function useNutta() {
     const v = vacations.find((x) => x.id === vid);
     if (!v) return;
     if (lastDay < v.start) {
-      db.transact(db.tx.vacations[vid].delete());
+      guardar(db.tx.vacations[vid].delete());
       return;
     }
     // Solo acorta. Se llama con la fecha de HOY, y si se está mirando un viaje
     // que ya terminó, "volví antes" no puede estirarlo hasta hoy.
-    if (lastDay < v.end) db.transact(db.tx.vacations[vid].update({ end: lastDay }));
+    if (lastDay < v.end) guardar(db.tx.vacations[vid].update({ end: lastDay }));
   };
 
   /** Estira (o recorta) la vuelta de un tramo. */
   const extendVacation = (vid: string, end: string) => {
     const v = vacations.find((x) => x.id === vid);
     if (!v || end < v.start) return;
-    db.transact(db.tx.vacations[vid].update({ end }));
+    guardar(db.tx.vacations[vid].update({ end }));
   };
 
   const removeVacation = (vid: string) =>
-    db.transact(db.tx.vacations[vid].delete());
+    guardar(db.tx.vacations[vid].delete());
 
   /** Actualiza (o crea) las métricas de bienestar de un día. */
   const setMetric = (
@@ -988,7 +1056,7 @@ export function useNutta() {
       | (DailyMetrics & { id: string })
       | undefined;
     const mid = existing?.id ?? id();
-    db.transact(
+    guardar(
       db.tx.metrics[mid].update({
         owner: user.id,
         date,
@@ -1002,8 +1070,8 @@ export function useNutta() {
 
   return {
     authLoading,
-    dataLoading,
-    dataError,
+    grupos,
+    reintentar,
     user,
     foods,
     drinks,

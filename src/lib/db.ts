@@ -229,5 +229,27 @@ const schema = i.schema({
   },
 });
 
+export type Tabla = keyof typeof schema.entities;
 export const db = init({ appId: APP_ID, schema });
 export { id };
+
+const alFallar = new Set<() => void>();
+
+/** Avisa cada vez que un guardado no llegó a la base. Devuelve cómo cortar. */
+export function alFallarGuardado(cb: () => void) {
+  alFallar.add(cb);
+  return () => {
+    alFallar.delete(cb);
+  };
+}
+
+/**
+ * Guarda en la base y avisa si no se pudo.
+ *
+ * Sin conexión no falla: el cambio queda en el teléfono y sale después. Pero si
+ * hay conexión y la base no contesta a tiempo, InstantDB lo DESCARTA, y la
+ * serie recién cargada desaparecía de la pantalla sin decir nada.
+ */
+export function guardar(cambios: Parameters<typeof db.transact>[0]) {
+  db.transact(cambios).catch(() => alFallar.forEach((cb) => cb()));
+}

@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { AbrirAjustes } from "@/components/AjustesButton";
 import AjustesSheet from "@/components/AjustesSheet";
 import BottomNav from "@/components/BottomNav";
+import AvisoConexion from "@/components/AvisoConexion";
 import AppProviders from "@/components/ui/AppProviders";
 import { ScreenSkeleton } from "@/components/ui/Skeleton";
 import Chat from "@/components/Chat";
@@ -42,7 +43,7 @@ import { kindResolver, loadSets } from "@/lib/exerciseKind";
 import { vacationDays, vacationGoals, vacationOn } from "@/lib/vacation";
 import { usePlanReminders } from "@/lib/usePlanReminders";
 import { usePlanOwner } from "@/lib/usePlanOwner";
-import { useNutta } from "@/lib/useNutta";
+import { useNutta, type Grupo } from "@/lib/useNutta";
 import { COMPLETA, ENTRENO, useSecciones, type Tab } from "@/lib/useSecciones";
 import {
   DEFAULT_GOALS,
@@ -60,16 +61,44 @@ const emptyBatch = (): ChatBatch => ({ foods: [], exercises: [], sets: [] });
 const batchSize = (b: ChatBatch) =>
   b.foods.length + b.exercises.length + b.sets.length;
 
+/** Los datos sin los que una pantalla mostraría algo que no es (ceros, vacíos). */
+const NECESITA: Record<Tab, Grupo[]> = {
+  chat: ["base", "entreno", "progreso", "comida", "chat"],
+  hoy: ["base", "entreno", "progreso", "comida"],
+  gym: ["base", "entreno"],
+  progreso: ["base", "entreno", "progreso"],
+  historial: ["base", "entreno", "progreso"],
+};
+
 /** Semana sin plan fijo: estable entre renders para no romper los memos. */
 const NO_PLAN: PlanDay[] = [];
 
 export default function Home() {
   const today = todayISO();
 
+  // El plan del mes es de una persona (ver lib/planOwner.ts). Mientras se
+  // resuelve (`null`) se muestra igual, para que a la dueña no le parpadee;
+  // las escrituras esperan a `true`.
+  const { user: sesion } = db.useAuth();
+  const planOwner = usePlanOwner(sesion?.email);
+  const hasPlan = planOwner !== false;
+
+  // Qué pantallas se ven y en cuál abre la app. Quien sigue el plan la usa para
+  // entrenar, así que arranca en Gym sin el chat ni la alimentación; el resto,
+  // con la app completa. Es solo el punto de partida: se cambia en Ajustes.
+  const secciones = useSecciones(hasPlan ? ENTRENO : COMPLETA);
+  const { inicio, visibles } = secciones;
+  // `null` = todavía no se tocó la barra: manda la pantalla de inicio. También
+  // si la sección en la que se estaba se acaba de ocultar.
+  const [tabElegida, setTab] = useState<Tab | null>(null);
+  const tab =
+    tabElegida && visibles.includes(tabElegida) ? tabElegida : inicio;
+  const conComida = visibles.includes("hoy");
+
   const {
     authLoading,
-    dataLoading,
-    dataError,
+    grupos,
+    reintentar,
     user,
     foods,
     drinks,
@@ -137,25 +166,14 @@ export default function Home() {
     removeGoal,
     addPhoto,
     removePhoto,
-  } = useNutta();
+  } = useNutta({
+    // Lo que no se ve no se trae: para quien entrena sin anotar comidas, el
+    // chat y la alimentación eran buena parte de lo que se pedía al abrir. El
+    // Historial las suma porque los logros y la exportación las cuentan.
+    comida: conComida || visibles.includes("chat") || tab === "historial",
+    chat: visibles.includes("chat"),
+  });
 
-  // El plan del mes es de una persona (ver lib/planOwner.ts). Mientras se
-  // resuelve (`null`) se muestra igual, para que a la dueña no le parpadee;
-  // las escrituras esperan a `true`.
-  const planOwner = usePlanOwner(user?.email);
-  const hasPlan = planOwner !== false;
-
-  // Qué pantallas se ven y en cuál abre la app. Quien sigue el plan la usa para
-  // entrenar, así que arranca en Gym sin el chat ni la alimentación; el resto,
-  // con la app completa. Es solo el punto de partida: se cambia en Ajustes.
-  const secciones = useSecciones(hasPlan ? ENTRENO : COMPLETA);
-  const { inicio, visibles } = secciones;
-  // `null` = todavía no se tocó la barra: manda la pantalla de inicio. También
-  // si la sección en la que se estaba se acaba de ocultar.
-  const [tabElegida, setTab] = useState<Tab | null>(null);
-  const tab =
-    tabElegida && visibles.includes(tabElegida) ? tabElegida : inicio;
-  const conComida = visibles.includes("hoy");
   // Posición de scroll de cada tab. Como cada pantalla se desmonta al cambiar,
   // sin esto volver a un tab te dejaba arriba de todo, perdiendo dónde estabas.
   const scrollByTab = useRef<Partial<Record<Tab, number>>>({});
@@ -580,20 +598,22 @@ export default function Home() {
 
   if (authLoading) return splash;
   if (!user) return <Login />;
-  // Ya sabemos que hay sesión: en vez de texto pulsando, se dibuja la forma de
-  // lo que viene, así la pantalla no salta cuando llegan los datos.
-  if (dataLoading) return <ScreenSkeleton />;
-
-  // La query falló. Va ANTES del onboarding a propósito: sin perfil legible los
-  // dos casos son indistinguibles, y mandar al onboarding a alguien que ya
-  // tiene cuenta le duplica el perfil sobre datos que no se pudieron leer.
-  if (dataError) {
-    return (
+  // Sin la base no se puede ni abrir. Si falló, va ANTES del onboarding a
+  // propósito: sin perfil legible los dos casos son indistinguibles, y mandar
+  // al onboarding a alguien que ya tiene cuenta le duplica el perfil sobre
+  // datos que no se pudieron leer. Solo pasa cuando tampoco hay una copia en el
+  // teléfono; habiéndola, se sigue con ella (ver `useConsulta`).
+  if (!grupos.base.listo) {
+    return grupos.base.error ? (
       <DataErrorScreen
-        message={dataError}
+        message={grupos.base.error}
         onRetry={() => window.location.reload()}
         onSignOut={() => db.auth.signOut()}
       />
+    ) : (
+      // Ya sabemos que hay sesión: en vez de texto pulsando, se dibuja la forma
+      // de lo que viene, así la pantalla no salta cuando llegan los datos.
+      <ScreenSkeleton />
     );
   }
 
@@ -612,8 +632,17 @@ export default function Home() {
     );
   }
 
+  // Lo que le falta a ESTA pantalla. Las otras siguen andando con lo suyo.
+  const necesita =
+    tab === "historial" && conComida
+      ? [...NECESITA.historial, "comida" as const]
+      : NECESITA[tab];
+  const faltan = necesita.map((g) => grupos[g]).filter((g) => !g.listo);
+  const errorTab = faltan.find((g) => g.error)?.error;
+
   return (
     <AppProviders>
+      <AvisoConexion grupos={grupos} onReintentar={reintentar} />
       <AbrirAjustes value={() => setAjustesOpen(true)}>
       {/* Crossfade al cambiar de tab. Se anima solo la opacidad, a propósito:
           un `transform` acá convertiría al contenedor en bloque contenedor de
@@ -626,7 +655,11 @@ export default function Home() {
         transition={{ duration: 0.21, ease: [0.32, 0.72, 0, 1] }}
         className="flex flex-1 flex-col"
       >
-        {tab === "chat" ? (
+        {errorTab ? (
+        <DataErrorScreen message={errorTab} onRetry={reintentar} />
+      ) : faltan.length > 0 ? (
+        <ScreenSkeleton />
+      ) : tab === "chat" ? (
         <Chat
           messages={messages}
           onSend={sendChat}
