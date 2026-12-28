@@ -287,8 +287,59 @@ class Rig:
             -1,
         )
         ob = np.where(ax < 0.2, np.minimum(ob, -ab), -1)
-        sd = dict(pec=pec, dant=dant, dlat=dlat, dpos=dpos, tri=dt, abs=ab, obl=ob)
+        # bíceps: la cara del brazo opuesta al tríceps
+        bc = np.interp(t, [0.05, 0.10, 0.17, 0.23, 0.268], [16, 40, 47, 38, 10])
+        db = (bc - np.abs(th - 92)) * b
+        db = np.minimum(db, np.minimum(t - 0.05, 0.268 - t))
+        db = np.where(arm, np.minimum(db, -ds), -1)
+        # espalda: el dorsal se mide por ángulo alrededor del torso, porque da la
+        # vuelta hasta el costado; el trapecio, de frente, porque es casi plano
+        brazo = [i for i, n in enumerate(s.names) if n.startswith(("upperarm", "lowerarm", "wrist"))]
+        brazo = np.asarray(s.M @ s.W[:, brazo].sum(1)).ravel()
+        tra = poly(
+            ax,
+            y,
+            [
+                (-0.03, 1.62),
+                (0.035, 1.61),
+                (0.062, 1.575),
+                (0.105, 1.553),
+                (0.158, 1.535),
+                (0.168, 1.512),
+                (0.120, 1.478),
+                (0.088, 1.440),
+                (0.064, 1.370),
+                (0.036, 1.290),
+                (0.006, 1.215),
+                (-0.03, 1.215),
+            ],
+        )
+        tra = np.where((N[:, 2] < 0.25) & (z < 0.03), np.minimum(tra, -ds), -1)
+        vuelta = np.degrees(np.arctan2(ax, 0.03 - z)) * 0.0024
+        lat = poly(
+            vuelta,
+            y,
+            [
+                (0.018, 1.095),
+                (0.075, 1.085),
+                (0.125, 1.130),
+                (0.185, 1.205),
+                (0.232, 1.290),
+                (0.250, 1.375),
+                (0.235, 1.432),
+                (0.180, 1.425),
+                (0.110, 1.380),
+                (0.075, 1.345),
+                (0.045, 1.275),
+                (0.014, 1.195),
+            ],
+        )
+        lat = np.where((brazo < 0.45) & (z < 0.075), np.minimum(np.minimum(lat, -tra), -ds), -1)
+        lat = np.minimum(lat, (0.45 - brazo) * 0.06)
+        sd = dict(pec=pec, dant=dant, dlat=dlat, dpos=dpos, tri=dt, abs=ab, obl=ob, lat=lat, tra=tra, bic=db)
         m = {k: smooth(-0.002, 0.007, v) for k, v in sd.items()}
+        # la malla de la espalda es más gruesa: con el mismo borde se veía dentado
+        m.update({k: smooth(-0.004, 0.012, sd[k]) for k in ("lat", "tra")})
         tend = np.zeros(len(H))
         for yy in (1.285, 1.225, 1.163):
             tend = np.maximum(tend, np.exp(-(((y - yy - 0.012 * (ax / 0.07)) / 0.0062) ** 2)))
@@ -303,6 +354,10 @@ class Rig:
                 0.55 * edge(dt, 0.006),
                 0.9 * absg,
                 0.55 * edge(ab, 0.006) * (y < 1.33),
+                0.5 * edge(db, 0.006),
+                0.6 * edge(lat, 0.009),
+                0.6 * edge(tra, 0.009) * (y < 1.52),
+                0.8 * np.exp(-((ax / 0.006) ** 2)) * (y > 1.10) * (y < 1.54) * (N[:, 2] < -0.3),
                 0.8 * np.exp(-((ax / 0.006) ** 2)) * (y > 1.34) * (y < 1.5) * (N[:, 2] > 0.3),
             ]
         )
@@ -314,6 +369,9 @@ class Rig:
             + 0.0035 * bump(dt, 0.012)
             + 0.0045 * bump(ab, 0.014) * (1 - absg)
             + 0.0012 * bump(ob, 0.02)
+            + 0.0030 * bump(db, 0.014)
+            + 0.0055 * bump(lat, 0.022)
+            + 0.0045 * bump(tra, 0.018)
             - 0.0022 * cav
         )
         s.bulge = {
@@ -321,6 +379,9 @@ class Rig:
             "delt": 0.004 * bump(ds, 0.025),
             "tri": 0.0055 * bump(dt, 0.018),
             "abs": 0.003 * bump(ab, 0.02) * (1 - absg),
+            "bic": 0.0095 * bump(db, 0.022) * smooth(0.05, 0.14, t) * smooth(0.268, 0.19, t),
+            "lat": 0.0055 * bump(lat, 0.035),
+            "tra": 0.0045 * bump(tra, 0.028),
         }
         # dirección de fibras: una coordenada que varía a lo ancho del músculo
         ins = np.array([0.30, 1.462])
@@ -334,6 +395,9 @@ class Rig:
                 np.where(m["abs"] > 0.02, ax * 170, (y + ax * 0.6) * 110),
             ),
         )
+        fib = np.where(m["bic"] > 0.02, np.radians(th) * 8, fib)
+        fib = np.where(m["lat"] > 0.02, np.arctan2(y - 1.44, 0.27 - vuelta) * 24, fib)
+        fib = np.where(m["tra"] > 0.02, np.arctan2(y - 1.52, 0.20 - ax) * 24, fib)
         hy = H[:, 1]
         shorts = (ax < 0.29) * 1.0
         shoes = 0 * hy
@@ -354,6 +418,10 @@ class Rig:
                 fib,
                 m["dpos"],
                 hy,
+                m["lat"],
+                m["tra"],
+                m["bic"],
+                0 * hy,
             ],
             1,
         )

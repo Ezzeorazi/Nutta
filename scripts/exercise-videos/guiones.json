@@ -59,5 +59,69 @@
       ["a", "Volvé con el abdomen."],
       ["s4", "Tres series de ocho a doce, bien controladas."]
     ]
+  },
+  "pendlay": {
+    "id": "pendlay-row",
+    "voz": [
+      ["s1", "Torso paralelo al piso, y la espalda bien recta."],
+      ["s2", "Llevá la barra a las costillas bajas."],
+      ["a", "¡Tirá fuerte!"],
+      ["b", "Bajá en dos."],
+      ["c", "Pausa."],
+      ["s4", "Cuatro series de cinco a siete. Guardate una o dos en reserva."]
+    ]
+  },
+  "dominadas": {
+    "id": "neutral-grip-pull-ups",
+    "voz": [
+      ["s1", "Primero bajá los hombros, lejos de las orejas."],
+      ["s2", "Llevá los codos hacia las costillas."],
+      ["a", "Subí con la espalda."],
+      ["b", "Bajá en tres, hasta estirar los brazos."],
+      ["s4", "Tres series de seis a ocho. Si no llegás, hacelas asistidas."]
+    ]
+  },
+  "remot": {
+    "id": "t-bar-row",
+    "voz": [
+      ["s1", "Cadera atrás, y torso a cuarenta y cinco grados."],
+      ["s2", "Codos pegados, y juntá las escápulas."],
+      ["a", "¡Tirá!"],
+      ["c", "Apretá."],
+      ["b", "Bajá en tres, que la espalda se estire."],
+      ["s4", "Tres series de ocho a diez. La última, casi al fallo."]
+    ]
+  },
+  "pajaro": {
+    "id": "dumbbell-reverse-fly",
+    "voz": [
+      ["s1", "Torso casi paralelo al piso, y espalda recta."],
+      ["s2", "Abrí los brazos hasta la línea del hombro."],
+      ["a", "Abrí sin envión."],
+      ["b", "Bajá en tres segundos, frenando el peso."],
+      ["s4", "Tres series de doce a quince. Con poco peso, y sin trampa."]
+    ]
+  },
+  "predicador": {
+    "id": "barbell-preacher-curl",
+    "voz": [
+      ["s1", "Apoyá los brazos en el banco, hasta el codo."],
+      ["s2", "Subí hasta que el antebrazo quede casi vertical."],
+      ["a", "Subí."],
+      ["b", "Bajá en tres, frenando todo el recorrido."],
+      ["c", "Estirá."],
+      ["s4", "Tres series de ocho a diez. La última, casi al fallo."]
+    ]
+  },
+  "silla": {
+    "id": "captains-chair-knee-raise",
+    "voz": [
+      ["s1", "Espalda apoyada, y hombros lejos de las orejas."],
+      ["s2", "Al final, enrollá la cadera hacia arriba."],
+      ["a", "Rodillas al pecho."],
+      ["c", "Apretá."],
+      ["b", "Bajá en tres, sin balancearte."],
+      ["s4", "Tres series de diez a quince, bien controladas."]
+    ]
   }
 }

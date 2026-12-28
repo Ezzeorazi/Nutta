@@ -387,7 +387,10 @@
         S.cam.lookAt(...c[3]);
         S.cam.updateMatrixWorld();
         S.cam.updateProjectionMatrix();
-        S.light(new THREE.Vector3(...c[3]), a * 0.55);
+        // La luz acompaña a la cámara a medias; de espaldas, del todo, o la
+        // espalda —que es lo que se quiere mostrar— queda a contraluz.
+        const atras = ss(90, 150, Math.abs(c[0]));
+        S.light(new THREE.Vector3(...c[3]), a * (0.55 + 0.45 * atras));
       }
       const proj = (p) => {
         const u = new THREE.Vector3(...p).project(S.cam);

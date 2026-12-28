@@ -301,4 +301,302 @@ export const VIDEOS = {
       ],
     },
   },
+  pendlay: {
+    titulo: "Remo Pendlay",
+    musculos: "ESPALDA · HOMBRO POSTERIOR · BÍCEPS",
+    m: { uLat: 1, uTra: 0.95, uDpos: 0.75, uBic: 0.6 },
+    ini: 0,
+    s1: {
+      h: "Torso paralelo al piso",
+      d: "Espalda recta, rodillas apenas flexionadas",
+      cam: [
+        [104, 6, 5.0, [0, 0.62, -0.05]],
+        [92, 5, 4.8, [0, 0.62, -0.05]],
+      ],
+      p: [0, 0],
+      marcas: "pendlay1",
+    },
+    s2: {
+      h: "Barra a las costillas bajas",
+      d: "Codos hacia el techo, sin levantar el torso",
+      cam: [
+        [142, 32, 5.0, [0, 0.84, -0.02]],
+        [152, 35, 4.9, [0, 0.84, -0.02]],
+      ],
+      p: [0, 1],
+      marcas: "pendlay2",
+    },
+    s3: {
+      fases: [
+        ["a", "Tirá", "explosivo, sin mover el torso", 1],
+        ["b", "Bajá", "controlando la barra", 2],
+        ["c", "Pausa", "cada repetición sale del piso", 1],
+      ],
+      cam: [
+        [112, 8, 5.5, [0, 0.66, 0.02]],
+        [124, 10, 5.5, [0, 0.66, 0.02]],
+      ],
+    },
+    s4: {
+      series: "4",
+      reps: "5-7",
+      datos: [
+        ["Descanso", "2-3 min"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "1-2-1"],
+      ],
+      cam: [
+        [132, 12, 6.0, [0, 0.42, 0]],
+        [144, 14, 6.0, [0, 0.42, 0]],
+      ],
+    },
+  },
+  dominadas: {
+    titulo: "Dominadas en agarre neutro",
+    musculos: "DORSALES · BÍCEPS",
+    m: { uLat: 1, uBic: 0.8, uTra: 0.55, uDpos: 0.4 },
+    ini: 0,
+    s1: {
+      h: "Primero bajá los hombros",
+      d: "Lejos de las orejas, antes de doblar los codos",
+      cam: [
+        [160, 4, 5.6, [0, 1.82, -0.05]],
+        [170, 3, 5.4, [0, 1.82, -0.05]],
+      ],
+      p: [0, 0.16],
+      marcas: "dominadas1",
+    },
+    s2: {
+      h: "Codos hacia las costillas",
+      d: "Pensá en bajar los codos, no en subir el cuerpo",
+      cam: [
+        [150, 6, 5.8, [0, 1.98, -0.1]],
+        [162, 6, 5.7, [0, 1.98, -0.1]],
+      ],
+      p: [0.16, 1],
+      marcas: "dominadas2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "hasta pasar el mentón", 1],
+        ["b", "Bajá", "hasta estirar los brazos", 3],
+      ],
+      cam: [
+        [136, 4, 7.2, [0, 1.72, 0]],
+        [148, 5, 7.2, [0, 1.72, 0]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "6-8",
+      datos: [
+        ["Descanso", "2-3 min"],
+        ["Reserva", "1-2 reps"],
+        ["Si no llegás", "asistidas"],
+      ],
+      cam: [
+        [156, 6, 8.4, [0, 1.42, 0]],
+        [168, 6, 8.4, [0, 1.42, 0]],
+      ],
+    },
+  },
+  remot: {
+    titulo: "Remo en T",
+    musculos: "ESPALDA · TRAPECIO · BÍCEPS",
+    m: { uLat: 1, uTra: 1, uDpos: 0.6, uBic: 0.6 },
+    ini: 0,
+    s1: {
+      h: "Torso a unos 45°",
+      d: "Cadera atrás, rodillas flojas y espalda recta",
+      cam: [
+        [104, 6, 5.6, [0, 0.84, -0.02]],
+        [92, 5, 5.4, [0, 0.84, -0.02]],
+      ],
+      p: [0, 0],
+      marcas: "remot1",
+    },
+    s2: {
+      h: "Codos pegados, escápulas juntas",
+      d: "Llevá el agarre al abdomen",
+      cam: [
+        [150, 26, 4.6, [0, 0.98, -0.05]],
+        [160, 30, 4.5, [0, 0.98, -0.05]],
+      ],
+      p: [0, 1],
+      marcas: "remot2",
+    },
+    s3: {
+      fases: [
+        ["a", "Tirá", "sin levantar el torso", 1],
+        ["c", "Apretá", "la espalda, un segundo", 1],
+        ["b", "Bajá", "dejá que la espalda se estire", 3],
+      ],
+      cam: [
+        [118, 12, 5.8, [0, 0.8, -0.05]],
+        [130, 14, 5.8, [0, 0.8, -0.05]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "8-10",
+      datos: [
+        ["Descanso", "90 s - 2 min"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [138, 16, 6.4, [0, 0.58, -0.05]],
+        [150, 18, 6.4, [0, 0.58, -0.05]],
+      ],
+    },
+  },
+  pajaro: {
+    titulo: "Pájaro invertido con mancuernas",
+    musculos: "HOMBRO POSTERIOR · TRAPECIO",
+    m: { uDpos: 1, uTra: 0.7 },
+    ini: 0,
+    s1: {
+      h: "Torso casi paralelo al piso",
+      d: "Rodillas flojas y espalda recta",
+      cam: [
+        [104, 6, 5.0, [0, 0.76, 0]],
+        [92, 5, 4.8, [0, 0.76, 0]],
+      ],
+      p: [0, 0],
+      marcas: "pajaro1",
+    },
+    s2: {
+      h: "Abrí hasta la línea del hombro",
+      d: "Codos apenas flexionados, siempre igual",
+      cam: [
+        [172, 30, 7.2, [0, 0.9, 0.1]],
+        [180, 34, 7.1, [0, 0.9, 0.1]],
+      ],
+      p: [0, 1],
+      marcas: "pajaro2",
+    },
+    s3: {
+      fases: [
+        ["a", "Abrí", "sin envión ni tirones", 1],
+        ["b", "Bajá", "frenando el peso", 3],
+      ],
+      cam: [
+        [146, 18, 7.1, [0, 0.74, 0.02]],
+        [158, 20, 7.1, [0, 0.74, 0.02]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "12-15",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-3"],
+      ],
+      cam: [
+        [160, 22, 6.4, [0, 0.52, 0.02]],
+        [172, 24, 6.4, [0, 0.52, 0.02]],
+      ],
+    },
+  },
+  predicador: {
+    titulo: "Curl predicador con barra",
+    musculos: "BÍCEPS",
+    m: { uBic: 1 },
+    ini: 0,
+    s1: {
+      h: "Brazos apoyados hasta el codo",
+      d: "Axilas contra el borde, manos al ancho de hombros",
+      cam: [
+        [58, 14, 4.7, [0, 0.98, 0.14]],
+        [70, 12, 4.5, [0, 0.98, 0.14]],
+      ],
+      p: [0, 0],
+      marcas: "predicador1",
+    },
+    s2: {
+      h: "Subí hasta casi la vertical",
+      d: "Más arriba, el bíceps deja de hacer fuerza",
+      cam: [
+        [54, 10, 4.5, [0, 0.98, 0.16]],
+        [46, 11, 4.4, [0, 0.98, 0.16]],
+      ],
+      p: [0, 1],
+      marcas: "predicador2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "sin despegar los codos", 1],
+        ["b", "Bajá", "frenando todo el recorrido", 3],
+        ["c", "Estirá", "casi del todo, sin trabar", 1],
+      ],
+      cam: [
+        [46, 14, 5.2, [0, 0.92, 0.12]],
+        [34, 15, 5.2, [0, 0.92, 0.12]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "8-10",
+      datos: [
+        ["Descanso", "90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-3-1"],
+      ],
+      cam: [
+        [28, 16, 5.9, [0, 0.76, 0.1]],
+        [14, 17, 5.9, [0, 0.76, 0.1]],
+      ],
+    },
+  },
+  silla: {
+    titulo: "Elevación de rodillas en silla romana",
+    musculos: "ABDOMEN · OBLICUOS",
+    m: { uAbs: 1, uObl: 0.75 },
+    ini: 0,
+    s1: {
+      h: "Espalda contra el respaldo",
+      d: "Empujá los apoyos: hombros lejos de las orejas",
+      cam: [
+        [58, 4, 5.6, [0, 1.46, 0.05]],
+        [72, 3, 5.4, [0, 1.46, 0.05]],
+      ],
+      p: [0, 0],
+      marcas: "silla1",
+    },
+    s2: {
+      h: "Enrollá la cadera al final",
+      d: "Si solo subís las piernas, el abdomen casi no trabaja",
+      cam: [
+        [66, -4, 5.4, [0, 1.45, 0.1]],
+        [54, -5, 5.2, [0, 1.45, 0.1]],
+      ],
+      p: [0, 1],
+      marcas: "silla2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "las rodillas al pecho", 1],
+        ["c", "Apretá", "el abdomen, un segundo", 1],
+        ["b", "Bajá", "lento, sin balancearte", 3],
+      ],
+      cam: [
+        [48, 4, 6.6, [0, 1.36, 0.05]],
+        [36, 5, 6.6, [0, 1.36, 0.05]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "10-15",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [30, 7, 7.4, [0, 1.16, 0.05]],
+        [16, 8, 7.4, [0, 1.16, 0.05]],
+      ],
+    },
+  },
 };

@@ -19,25 +19,26 @@ cuadros por segundo, así que un día entero de rutina lleva entre 20 y 40 minut
 | Paso | Archivo | Qué hace |
 | --- | --- | --- |
 | Cuerpo | `body.py`, `rig.py` | Malla y esqueleto, masa muscular, y qué vértices son de cada músculo |
-| Poses | `ex.py` | Cada ejercicio como una función `pose(p)`: `p=0` y `p=1` son las dos puntas del recorrido |
+| Poses | `lunes.py`, `martes.py` | Un archivo por día (`comun.py` tiene lo compartido y `ex.py` los junta). Cada ejercicio como una función `pose(p)`: `p=0` y `p=1` son las dos puntas del recorrido |
 | Horneado | `bake.py` | Guarda 25 poses intermedias de cada ejercicio para que el navegador interpole |
 | Voz | `guiones.json`, `voz.py` | Lo que se dice, y su grabación |
 | Tiempos | `tiempos.py` | Duración de cada escena según la voz y la cadencia |
-| Imagen | `web/` | Escena 3D (`studio.js`, `skin.js`), textos y cámaras (`guion.js`), ángulos y flechas (`marcas.js`) |
+| Imagen | `web/` | Escena 3D (`studio.js`, `skin.js`), bancos y barras (`equipo.js`), textos y cámaras (`guion.js`), ángulos y flechas (`marcas.js`) |
 | Cuadros | `render.mjs` | Un JPG por cuadro. Si se corta, retoma donde quedó |
 | Sonido y montaje | `audio.py`, `montar.sh` | Mezcla la voz con el pulso de los segundos y arma el mp4 |
 
 Dos controles antes de dar un video por bueno:
 
 - `medir.py` mide sobre el cuerpo lo que afirman los carteles (el ángulo de los
-  codos, los 30° de inclinación en fondos, que la barra toque el pecho).
+  codos, los 30° de inclinación en fondos, que la barra toque el pecho) y que
+  barras y discos no atraviesen el cuerpo, que de atrás no se nota.
 - `oir.py` transcribe el video terminado y lo pone al lado del guion.
 
 Para revisar un cambio sin renderizar todo: `node hoja.mjs banca 1.5,4,8`.
 
 ## Agregar un ejercicio
 
-1. La pose en `ex.py` (y en `ALL`), y su equipamiento en `GEAR` de `web/studio.js`.
+1. La pose en el archivo de su día (y en su `ALL`), y su equipamiento en `GEAR` de `web/equipo.js`.
 2. Los textos, las cámaras y la cadencia en `web/guion.js`; las marcas en `web/marcas.js`.
 3. Lo que dice la voz en `guiones.json`, con el `id` del ejercicio en `src/data/exercises.json`.
 4. `./hacer.sh <ejercicio>` y sumar el `id` a `src/lib/exerciseVideos.ts`.

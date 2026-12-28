@@ -1,0 +1,466 @@
+// Bancos, barras y máquinas: `GEAR[ejercicio](K)` arma los suyos, con `up` para moverlos.
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+const V3 = (a) => new THREE.Vector3(...a);
+const steel = new THREE.MeshStandardMaterial({
+    color: "#b9c2bf",
+    metalness: 0.95,
+    roughness: 0.28,
+  }),
+  dark = new THREE.MeshStandardMaterial({
+    color: "#2b3430",
+    metalness: 0.35,
+    roughness: 0.5,
+  }),
+  frameM = new THREE.MeshStandardMaterial({
+    color: "#46524c",
+    metalness: 0.55,
+    roughness: 0.42,
+  }),
+  pad = new THREE.MeshStandardMaterial({ color: "#1d2622", roughness: 0.72 }),
+  rubber = new THREE.MeshStandardMaterial({
+    color: "#151b18",
+    roughness: 0.85,
+  }),
+  green = new THREE.MeshStandardMaterial({
+    color: "#1fae57",
+    roughness: 0.45,
+    metalness: 0.1,
+  }),
+  lightM = new THREE.MeshStandardMaterial({ color: "#d8dfdb", roughness: 0.5 });
+const mesh = (g, m, p) => {
+  const o = new THREE.Mesh(g, m);
+  if (p) o.position.set(...p);
+  o.castShadow = o.receiveShadow = true;
+  return o;
+};
+const box = (w, h, d, m, p, r = 0.012) =>
+  mesh(
+    new RoundedBoxGeometry(
+      w,
+      h,
+      d,
+      4,
+      Math.min(r, w / 2.01, h / 2.01, d / 2.01),
+    ),
+    m,
+    p,
+  );
+const cyl = (r, h, m, p, ax = "y", r2 = r) => {
+  const o = mesh(new THREE.CylinderGeometry(r, r2, h, 48), m, p);
+  if (ax == "x") o.rotation.z = Math.PI / 2;
+  if (ax == "z") o.rotation.x = Math.PI / 2;
+  return o;
+};
+const tube = (a, b, r, m) => {
+  const A = V3(a),
+    B = V3(b),
+    d = B.clone().sub(A),
+    o = mesh(new THREE.CylinderGeometry(r, r, d.length(), 32), m);
+  o.position.copy(A.add(B).multiplyScalar(0.5));
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return o;
+};
+const beam = (a, b, w, t, m) => {
+  const A = V3(a),
+    B = V3(b),
+    d = B.clone().sub(A),
+    o = mesh(new RoundedBoxGeometry(w, d.length(), t, 3, 0.008), m);
+  o.position.copy(A.add(B).multiplyScalar(0.5));
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return o;
+};
+const G = (...c) => {
+  const g = new THREE.Group();
+  c.forEach((x) => g.add(x));
+  return g;
+};
+function plate(r, t, m) {
+  const pts = [
+    [0.026, -t / 2],
+    [0.07, -t / 2],
+    [0.078, -t * 0.28],
+    [r * 0.8, -t * 0.28],
+    [r * 0.86, -t / 2],
+    [r * 0.985, -t / 2],
+    [r, -t * 0.38],
+    [r, t * 0.38],
+    [r * 0.985, t / 2],
+    [r * 0.86, t / 2],
+    [r * 0.8, t * 0.28],
+    [0.078, t * 0.28],
+    [0.07, t / 2],
+    [0.026, t / 2],
+  ].map((p) => new THREE.Vector2(...p));
+  const o = mesh(new THREE.LatheGeometry(pts, 72), m);
+  o.rotation.z = Math.PI / 2;
+  const ring = mesh(new THREE.TorusGeometry(r * 0.7, 0.0035, 8, 64), green);
+  ring.rotation.y = Math.PI / 2;
+  ring.position.x = t * 0.3;
+  const r2 = ring.clone();
+  r2.position.x = -t * 0.3;
+  return G(o, ring, r2);
+}
+function barbell(big = true, r = 0.225) {
+  const g = G(cyl(0.014, 1.31, steel, [0, 0, 0], "x"));
+  for (const s of [-1, 1]) {
+    g.add(
+      cyl(0.025, 0.42, steel, [s * 0.865, 0, 0], "x"),
+      cyl(0.034, 0.022, steel, [s * 0.655, 0, 0], "x"),
+    );
+    const p = plate(r, 0.046, dark);
+    p.position.x = s * 0.695;
+    g.add(p);
+    if (big) {
+      const q = plate(0.185, 0.036, dark);
+      q.position.x = s * 0.738;
+      g.add(q);
+    }
+    g.add(cyl(0.036, 0.03, green, [s * (big ? 0.775 : 0.735), 0, 0], "x"));
+  }
+  return g;
+}
+function dumbbell() {
+  const g = G(cyl(0.0145, 0.15, steel, [0, 0, 0], "z"));
+  for (const s of [-1, 1]) {
+    g.add(
+      cyl(0.05, 0.052, dark, [0, 0, s * 0.098], "z"),
+      cyl(0.054, 0.012, rubber, [0, 0, s * 0.098], "z"),
+      cyl(0.034, 0.004, green, [0, 0, s * 0.1255], "z"),
+    );
+  }
+  return g;
+}
+export const GEAR = {
+  banca(K) {
+    const y = K[0].backY,
+      g = G(
+        box(0.3, 0.075, 1.22, pad, [0, y - 0.0375, -0.36], 0.03),
+        box(0.075, 0.06, 1.05, frameM, [0, y - 0.11, -0.36]),
+        beam([0, 0.03, 0.12], [0, y - 0.1, 0.12], 0.07, 0.07, frameM),
+        beam([0, 0.03, -0.86], [0, y - 0.1, -0.86], 0.07, 0.07, frameM),
+        box(0.46, 0.05, 0.07, frameM, [0, 0.025, 0.12]),
+        box(1.12, 0.05, 0.08, frameM, [0, 0.025, -0.86]),
+      );
+    const sx = 0.52,
+      zr = K[0].bar[2] - 0.21;
+    for (const s of [-1, 1]) {
+      g.add(
+        beam([s * sx, 0.03, zr], [s * sx, 1.18, zr], 0.065, 0.065, frameM),
+        box(0.06, 0.05, 0.62, frameM, [s * sx, 0.025, zr + 0.05]),
+        box(0.05, 0.016, 0.09, green, [s * sx, 1.03, zr + 0.07], 0.006),
+        box(0.05, 0.05, 0.014, green, [s * sx, 1.055, zr + 0.112], 0.005),
+      );
+    }
+    g.add(box(1.04, 0.05, 0.05, frameM, [0, 0.34, zr]));
+    const b = barbell();
+    g.add(b);
+    return { g, up: (k) => b.position.set(...k.bar) };
+  },
+  maquina(K) {
+    const z = K[0].backZ,
+      sy = K[0].seatY,
+      g = G(
+        box(0.4, 0.075, 0.4, pad, [0, sy - 0.0375, 0.12], 0.03),
+        box(0.075, sy - 0.09, 0.075, frameM, [0, (sy - 0.09) / 2, 0.14]),
+      );
+    const bp = box(0.34, 0.72, 0.075, pad, [0, sy + 0.44, z - 0.045], 0.03);
+    bp.rotation.x = -0.07;
+    g.add(
+      bp,
+      beam([0, 0.03, z - 0.14], [0, 1.78, z - 0.14], 0.08, 0.08, frameM),
+      box(0.9, 0.05, 0.08, frameM, [0, 0.025, z - 0.14]),
+      box(0.08, 0.05, 0.95, frameM, [0, 0.025, 0.05]),
+      box(0.66, 0.05, 0.08, frameM, [0, 0.025, 0.46]),
+      box(0.62, 0.06, 0.08, frameM, [0, 1.76, z - 0.14]),
+    );
+    const piv = [1.72, z - 0.1],
+      arms = [];
+    for (const s of [-1, 1]) {
+      const a = new THREE.Group();
+      g.add(a);
+      arms.push([a, s]);
+      g.add(cyl(0.045, 0.05, green, [s * 0.33, piv[0], piv[1]], "x"));
+    }
+    for (let i = 0; i < 9; i++)
+      g.add(
+        box(
+          0.3,
+          0.036,
+          0.11,
+          i == 3 ? green : dark,
+          [0, 0.12 + i * 0.041, z - 0.32],
+          0.005,
+        ),
+      );
+    g.add(
+      cyl(0.009, 1.5, steel, [-0.1, 0.82, z - 0.32]),
+      cyl(0.009, 1.5, steel, [0.1, 0.82, z - 0.32]),
+      box(0.36, 0.05, 0.16, frameM, [0, 1.58, z - 0.3]),
+      box(0.36, 0.05, 0.16, frameM, [0, 0.05, z - 0.3]),
+    );
+    return {
+      g,
+      up: (k) => {
+        for (const [a, s] of arms) {
+          a.clear();
+          const h = [s * k.handle[0], k.handle[1], k.handle[2]],
+            o = [s * 0.33, piv[0], piv[1]];
+          const d = new THREE.Vector3(0.94 * s * -1, 0.34, 0).normalize();
+          const p = h.map((v, i) => v + [d.x, d.y, d.z][i] * 0.075),
+            q = h.map((v, i) => v - [d.x, d.y, d.z][i] * 0.085);
+          a.add(tube(p, q, 0.0165, rubber));
+          const mid = [
+            s * (k.handle[0] + 0.165),
+            1.42,
+            h[2] * 0.55 + piv[1] * 0.45 + 0.1,
+          ];
+          a.add(
+            beam(o, mid, 0.045, 0.045, frameM),
+            beam(mid, q, 0.04, 0.04, frameM),
+            mesh(new THREE.SphereGeometry(0.03, 24, 16), frameM, mid),
+            mesh(new THREE.SphereGeometry(0.026, 24, 16), green, q),
+          );
+        }
+      },
+    };
+  },
+  militar() {
+    const b = barbell(false),
+      g = G(b);
+    return { g, up: (k) => b.position.set(...k.bar) };
+  },
+  fondos(K) {
+    const y = K[0].barY,
+      x = K[0].g,
+      g = new THREE.Group();
+    for (const s of [-1, 1]) {
+      g.add(
+        cyl(0.0195, 0.74, steel, [s * x, y, 0.02], "z"),
+        cyl(0.026, 0.17, rubber, [s * x, y, 0], "z"),
+        beam([s * x, y, -0.34], [s * x, 0.03, -0.5], 0.055, 0.055, frameM),
+        beam([s * x, y, 0.38], [s * x, 0.03, 0.5], 0.055, 0.055, frameM),
+        box(0.07, 0.05, 1.2, frameM, [s * x, 0.025, 0]),
+        mesh(new THREE.SphereGeometry(0.028, 20, 16), green, [s * x, y, 0.39]),
+        mesh(new THREE.SphereGeometry(0.028, 20, 16), green, [s * x, y, -0.35]),
+      );
+    }
+    g.add(box(0.62, 0.05, 0.07, frameM, [0, 0.025, -0.52]));
+    return { g, up() {} };
+  },
+  lateral() {
+    const a = dumbbell(),
+      b = dumbbell(),
+      g = G(a, b);
+    const set = (o, d) => {
+      o.position.set(...d[0]);
+      o.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 0, 1),
+        V3(d[1]).normalize(),
+      );
+    };
+    return {
+      g,
+      up: (k) => {
+        set(a, k.dbL);
+        set(b, k.dbR);
+      },
+    };
+  },
+  rueda(K) {
+    const w = G(
+      cyl(0.012, 0.42, steel, [0, 0, 0], "x"),
+      cyl(0.017, 0.115, green, [0.148, 0, 0], "x"),
+      cyl(0.017, 0.115, green, [-0.148, 0, 0], "x"),
+    );
+    for (const s of [-1, 1]) {
+      const t = mesh(new THREE.TorusGeometry(0.088, 0.017, 16, 64), rubber, [
+        s * 0.022,
+        0,
+        0,
+      ]);
+      t.rotation.y = Math.PI / 2;
+      w.add(t, cyl(0.08, 0.012, lightM, [s * 0.022, 0, 0], "x"));
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2) / 5;
+        w.add(
+          cyl(
+            0.012,
+            0.0145,
+            dark,
+            [s * 0.022, Math.cos(a) * 0.05, Math.sin(a) * 0.05],
+            "x",
+          ),
+        );
+      }
+    }
+    const m = box(0.62, 0.016, 0.95, green, [0, 0.008, -0.12], 0.008);
+    m.material = new THREE.MeshStandardMaterial({
+      color: "#1b5a37",
+      roughness: 0.9,
+    });
+    const z0 = K[0].wheel[2];
+    return {
+      g: G(w, m),
+      up: (k) => {
+        w.position.set(k.wheel[0], k.wheel[1], k.wheel[2]);
+        w.rotation.x = (k.wheel[2] - z0) / k.wheel[1];
+      },
+    };
+  },
+  pendlay() {
+    const b = barbell(false),
+      g = G(b);
+    return { g, up: (k) => b.position.set(...k.bar) };
+  },
+  dominadas(K) {
+    const y = K[0].barY,
+      x = K[0].g,
+      z = 0.14,
+      g = G(
+        cyl(0.017, 1.3, steel, [0, y, z], "x"),
+        box(1.42, 0.07, 0.07, frameM, [0, y + 0.16, z + 0.16]),
+        box(1.42, 0.05, 0.07, frameM, [0, 0.025, z + 0.16]),
+      );
+    for (const s of [-1, 1]) {
+      g.add(
+        beam(
+          [s * 0.68, 0.03, z + 0.16],
+          [s * 0.68, y + 0.19, z + 0.16],
+          0.075,
+          0.075,
+          frameM,
+        ),
+        beam(
+          [s * 0.62, y, z],
+          [s * 0.68, y + 0.14, z + 0.16],
+          0.04,
+          0.04,
+          frameM,
+        ),
+        box(0.075, 0.05, 1.0, frameM, [s * 0.68, 0.025, z]),
+        // agarres neutros: paralelos entre sí, salen de la barra hacia atrás
+        cyl(0.0165, 0.25, steel, [s * x, y, z - 0.115], "z"),
+        cyl(0.0185, 0.15, rubber, [s * x, y, 0], "z"),
+        mesh(new THREE.SphereGeometry(0.024, 20, 16), green, [
+          s * x,
+          y,
+          z - 0.24,
+        ]),
+        mesh(new THREE.SphereGeometry(0.024, 20, 16), green, [s * x, y, z]),
+      );
+    }
+    return { g, up() {} };
+  },
+  remot(K) {
+    const { piv, mano } = K[0],
+      largo = Math.hypot(mano[1] - piv[1], mano[2] - piv[2]);
+    // la barra se arma acostada sobre z y gira en la base
+    const b = G(
+      cyl(0.014, largo + 0.2, steel, [0, 0, (largo + 0.2) / 2], "z"),
+      cyl(0.034, 0.022, steel, [0, 0, largo + 0.2], "z"),
+      cyl(0.025, 0.36, steel, [0, 0, largo + 0.38], "z"),
+      cyl(0.036, 0.03, green, [0, 0, largo + 0.355], "z"),
+      box(0.156, 0.028, 0.03, frameM, [0, 0, largo + 0.085], 0.01),
+      box(0.156, 0.028, 0.03, frameM, [0, 0, largo - 0.085], 0.01),
+    );
+    for (const s of [-1, 1])
+      b.add(cyl(0.0165, 0.2, rubber, [s * 0.078, 0, largo], "z"));
+    for (const [r, d] of [
+      [0.14, 0.27],
+      [0.14, 0.32],
+    ]) {
+      const p = plate(r, 0.046, dark);
+      p.rotation.y = Math.PI / 2;
+      p.position.z = largo + d;
+      b.add(p);
+    }
+    b.position.set(...piv);
+    const g = G(
+      b,
+      box(0.34, 0.022, 0.34, frameM, [0, 0.011, piv[2]]),
+      cyl(0.036, 0.11, green, piv, "x"),
+      box(0.03, 0.09, 0.09, frameM, [0.065, 0.05, piv[2]]),
+      box(0.03, 0.09, 0.09, frameM, [-0.065, 0.05, piv[2]]),
+    );
+    return {
+      g,
+      up: (k) => {
+        b.rotation.x = -Math.atan2(k.mano[1] - piv[1], k.mano[2] - piv[2]);
+      },
+    };
+  },
+  pajaro(K) {
+    return GEAR.lateral(K);
+  },
+  predicador(K) {
+    const k = K[0],
+      b = barbell(false, 0.125),
+      sy = k.seatY,
+      a = k.baja,
+      e = [0, k.elL[1], k.elL[2]],
+      baja = [0, -Math.sin(a), Math.cos(a)],
+      sale = [0, Math.cos(a), Math.sin(a)],
+      en = (t, n) => e.map((v, i) => v + baja[i] * t + sale[i] * n);
+    // el apoyo pasa apenas por debajo del brazo y termina después del codo
+    const ap = box(0.62, 0.26, 0.055, pad, en(-0.045, -0.078), 0.022);
+    ap.rotation.x = -(Math.PI / 2 - a);
+    const g = G(
+      b,
+      ap,
+      beam(en(-0.03, -0.11), [0, 0.03, e[2] - 0.06], 0.07, 0.07, frameM),
+      box(0.36, 0.07, 0.34, pad, [0, sy - 0.035, k.hip[2] - 0.0], 0.03),
+      beam([0, sy - 0.07, k.hip[2]], [0, 0.03, k.hip[2]], 0.07, 0.07, frameM),
+      box(0.08, 0.05, 0.95, frameM, [0, 0.025, k.hip[2] + 0.2]),
+      box(0.62, 0.05, 0.08, frameM, [0, 0.025, k.hip[2] - 0.24]),
+      box(0.42, 0.05, 0.08, frameM, [0, 0.025, k.hip[2] + 0.62]),
+      cyl(0.022, 0.09, green, [0, 0.34, e[2] - 0.05], "x"),
+    );
+    return { g, up: (q) => b.position.set(...q.bar) };
+  },
+  silla(K) {
+    const k = K[0],
+      z = k.backZ,
+      g = G(box(0.32, 0.62, 0.07, pad, [0, 1.42, z - 0.037], 0.03));
+    for (const s of [-1, 1]) {
+      const c = s > 0 ? k.codoL : k.codoR,
+        m = s > 0 ? k.manoL : k.manoR,
+        y = c[1] - 0.052; // la piel del antebrazo queda 28 mm debajo del codo
+      g.add(
+        box(0.115, 0.05, 0.36, pad, [c[0], y, c[2] + 0.09], 0.02),
+        beam(
+          [c[0], y - 0.04, z - 0.1],
+          [m[0], y - 0.04, m[2] + 0.02],
+          0.045,
+          0.045,
+          frameM,
+        ),
+        cyl(0.0165, 0.17, rubber, [m[0], m[1] + 0.005, m[2]], "y"),
+        cyl(0.0125, m[1] - y + 0.03, steel, [
+          m[0],
+          (m[1] + y) / 2 - 0.02,
+          m[2],
+        ]),
+        mesh(new THREE.SphereGeometry(0.021, 20, 16), green, [
+          m[0],
+          m[1] + 0.095,
+          m[2],
+        ]),
+        beam(
+          [s * 0.31, 0.03, z - 0.12],
+          [s * 0.27, 1.62, z - 0.12],
+          0.065,
+          0.065,
+          frameM,
+        ),
+        box(0.07, 0.05, 1.05, frameM, [s * 0.31, 0.025, z + 0.16]),
+      );
+    }
+    g.add(
+      box(0.56, 0.05, 0.05, frameM, [0, 1.6, z - 0.12]),
+      box(0.58, 0.05, 0.05, frameM, [0, 1.18, z - 0.12]),
+      box(0.62, 0.05, 0.05, frameM, [0, 0.3, z - 0.12]),
+    );
+    return { g, up() {} };
+  },
+};

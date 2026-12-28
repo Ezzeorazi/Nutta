@@ -70,6 +70,36 @@ function arc(p, o, a, b, r, c, w, fill = true) {
     deg: th * 57.2958,
   };
 }
+/** Flecha recta entre dos puntos del espacio. */
+function flecha(p, a, b, c, w) {
+  const A = p(a),
+    B = p(b);
+  return curva(A, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], B, c, w);
+}
+/** Flecha curva, ya en pantalla: de A a B pasando cerca de C. */
+function curva(A, C, B, c, w) {
+  const d = nz([B[0] - C[0], B[1] - C[1]]),
+    n = [-d[1], d[0]],
+    l = 30,
+    pt = (s) =>
+      `${B[0] - d[0] * l + n[0] * l * 0.8 * s} ${B[1] - d[1] * l + n[1] * l * 0.8 * s}`,
+    q = `M${A[0]} ${A[1]}Q${C[0]} ${C[1]} ${B[0]} ${B[1]}`,
+    t = (col, g, o) =>
+      `<g fill="none" stroke="${col}" stroke-opacity="${o}" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round"><path d="${q}" pathLength="1" stroke-dasharray="${w} 1"/>${w > 0.95 ? `<path d="M${pt(1)}L${B[0]} ${B[1]}L${pt(-1)}"/>` : ""}</g>`;
+  return t("#04140a", 17, 0.55) + t(c, 11, 1);
+}
+/** Línea de la espalda contra la horizontal que pasa por la cadera. */
+function espalda(p, k, w, l) {
+  const h = k.hip,
+    t = nz(sub(k.neck, h)),
+    e = add(h, t, l);
+  return (
+    ln(p, h, add(h, [0, 0, 1], l), W, w, "2 18", 6) +
+    ln(p, h, e, V, w, "", 10) +
+    dot(p, h, V, w) +
+    dot(p, e, V, w)
+  );
+}
 export const MARCAS = {
   banca1({ k, w, proj: p }) {
     return (
@@ -245,6 +275,169 @@ export const MARCAS = {
       dot(p, a, V, w) +
       dot(p, b, V, w) +
       tag(p(mid(a, b)), "Sin arquear", V, w, { dy: -150 })
+    );
+  },
+  pendlay1({ k, w, proj: p }) {
+    return (
+      espalda(p, k, w, 0.62) +
+      tag(p(mid(k.hip, k.neck)), "Paralelo al piso", V, w, { dy: -190 })
+    );
+  },
+  pendlay2({ k, w, proj: p }) {
+    let s = "";
+    for (const e of [k.elL, k.elR])
+      s +=
+        flecha(p, add(e, [0, 0.05, 0]), add(e, [0, 0.27, 0]), V, w) +
+        dot(p, e, V, w);
+    return (
+      s +
+      tag(p(add(k.elR, [0, 0.27, 0])), "Codos al techo", V, w, {
+        dx: -40,
+        dy: -70,
+        lead: false,
+      })
+    );
+  },
+  dominadas1({ k, w, proj: p }) {
+    let s = "";
+    for (const [h, sg] of [
+      [k.shL, 1],
+      [k.shR, -1],
+    ]) {
+      const x = h[0] + sg * 0.13;
+      s += flecha(
+        p,
+        [x, h[1] + 0.13, h[2] - 0.08],
+        [x, h[1] - 0.1, h[2] - 0.08],
+        V,
+        w,
+      );
+    }
+    return (
+      s +
+      tag(
+        p([k.shL[0] + 0.13, k.shL[1] - 0.1, k.shL[2] - 0.08]),
+        "Hombros abajo",
+        V,
+        w,
+        { dx: -20, dy: 90, lead: false },
+      )
+    );
+  },
+  dominadas2({ k, w, proj: p }) {
+    let s = "";
+    for (const [sh, el] of [
+      [k.shL, k.elL],
+      [k.shR, k.elR],
+    ])
+      s +=
+        ln(p, sh, el, V, w, "", 10) +
+        dot(p, sh, V, w, 11) +
+        flecha(p, el, add(el, [0, -0.2, 0]), V, w) +
+        dot(p, el, V, w);
+    return (
+      s +
+      tag(p(add(k.elL, [0, -0.2, 0])), "Codos abajo", V, w, {
+        dx: -30,
+        dy: 80,
+        lead: false,
+      })
+    );
+  },
+  remot1({ k, w, proj: p }) {
+    const h = k.hip,
+      t = nz(sub(k.neck, h)),
+      f = [0, 0, 1],
+      a = arc(p, h, f, t, 0.34, V, w);
+    return (
+      ln(p, h, add(h, f, 0.62), W, w, "2 18", 6) +
+      a.s +
+      ln(p, h, add(h, t, 0.62), V, w, "", 10) +
+      dot(p, h, V, w) +
+      dot(p, add(h, t, 0.62), V, w) +
+      tag(p(add(h, [0, 0, 0.62])), "45°", V, w, {
+        dx: 90,
+        dy: -70,
+        lead: false,
+      })
+    );
+  },
+  remot2({ k, w, proj: p }) {
+    const y = [0, 0.09, -0.09],
+      c = add(k.chest, y);
+    let s = "";
+    for (const sg of [1, -1])
+      s +=
+        flecha(p, add(c, [sg * 0.2, 0.0, 0]), add(c, [sg * 0.05, 0, 0]), W, w) +
+        dot(p, sg > 0 ? k.elL : k.elR, V, w);
+    return (
+      s +
+      tag(p(k.elL), "Codo pegado", V, w, { dx: -30, dy: 150 }) +
+      tag(p(c), "Escápulas juntas", W, w, { dx: 190, dy: -250 })
+    );
+  },
+  pajaro1({ k, w, proj: p }) {
+    return (
+      espalda(p, k, w, 0.62) +
+      tag(p(mid(k.hip, k.neck)), "Espalda recta", V, w, { dy: -190 })
+    );
+  },
+  pajaro2({ k, w, proj: p }) {
+    const y = (k.shL[1] + k.shR[1]) / 2,
+      z = k.shL[2];
+    let s = ln(p, [-0.78, y, z], [0.78, y, z], W, w, "2 18", 6);
+    for (const e of [k.elL, k.elR]) s += dot(p, e, V, w, 17);
+    return (
+      s +
+      tag(p([0.42, y, z]), "Línea del hombro", W, w, { dx: -20, dy: -240 }) +
+      tag(p(k.elR), "Codo", V, w, { dy: 130 })
+    );
+  },
+  predicador1({ k, w, proj: p }) {
+    return (
+      ln(p, k.shL, k.elL, V, w, "", 11) +
+      dot(p, k.shL, V, w) +
+      dot(p, k.elL, V, w) +
+      tag(p(k.elL), "Codo apoyado", V, w, { dx: 90, dy: 190 })
+    );
+  },
+  predicador2({ k, w, proj: p }) {
+    const e = k.elL,
+      u = [0, 1, 0],
+      f = nz(sub(k.wrL, e));
+    return (
+      ln(p, e, add(e, u, 0.42), W, w, "2 18", 6) +
+      arc(p, e, u, f, 0.3, V, w).s +
+      ln(p, e, add(e, f, 0.36), V, w, "", 10) +
+      dot(p, e, V, w) +
+      tag(p(e), "Casi vertical", V, w, { dx: 170, dy: 120 })
+    );
+  },
+  silla1({ k, w, proj: p }) {
+    const x = 0.17,
+      z = k.backZ + 0.01;
+    return (
+      ln(p, [x, 1.2, z], [x, 1.62, z], V, w, "", 10) +
+      dot(p, [x, 1.2, z], V, w) +
+      dot(p, [x, 1.62, z], V, w) +
+      tag(p([x, 1.62, z]), "Espalda apoyada", V, w, { dx: 150, dy: -170 }) +
+      flecha(
+        p,
+        add(k.shR, [-0.09, 0.2, 0.06]),
+        add(k.shR, [-0.09, 0.0, 0.06]),
+        W,
+        w,
+      )
+    );
+  },
+  silla2({ k, w, proj: p }) {
+    const h = add(k.hip, [0.17, -0.03, 0.02]),
+      A = p(add(h, [0, -0.17, -0.06])),
+      B = p(add(h, [0, 0.06, 0.2])),
+      C = p(add(h, [0, -0.2, 0.2]));
+    return (
+      curva(A, C, B, V, w) +
+      tag(A, "Pelvis para arriba", V, w, { dx: 120, dy: 110, lead: false })
     );
   },
 };

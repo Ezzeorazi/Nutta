@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 [ $# -gt 0 ] || set -- $(python3 -c "import json; print(*json.load(open('guiones.json')))")
 lista=$(IFS=,; echo "$*")
 python3 voz.py "$lista"
-python3 tiempos.py
+python3 tiempos.py "$@"
 python3 bake.py "$lista"
 printf '%s\n' "$@" | xargs -P 3 -I{} node render.mjs {}
 python3 audio.py "$@"

@@ -5,7 +5,9 @@ del movimiento dura lo que suma la cadencia, con cada número en su segundo.
 """
 
 import json
+import os
 import subprocess
+import sys
 
 import soundfile as sf
 
@@ -20,8 +22,11 @@ def dura(n, k):
     return info.frames / info.samplerate
 
 
-tiempos = {}
-for n, guion in GUIONES.items():
+# Con nombres rehace solo esos: los otros días no tienen por qué estar grabados.
+SALIDA = "web/tiempos.json"
+tiempos = json.load(open(SALIDA)) if os.path.exists(SALIDA) else {}
+for n in sys.argv[1:] or GUIONES:
+    guion = GUIONES[n]
     dichas = {k for k, _ in guion["voz"]}
     fases = [(f[0], f[3]) for f in VIDEOS[n]["s3"]["fases"]]
     largos = [
@@ -48,4 +53,4 @@ for n, guion in GUIONES.items():
     )
     pisadas = [a for (a, ta), (_, tb) in zip(voz, voz[1:]) if ta + dura(n, a) > tb + 0.02]
     print(n, cortes[-1], "s", f"— se pisan: {pisadas}" if pisadas else "")
-json.dump(tiempos, open("web/tiempos.json", "w"))
+json.dump(tiempos, open(SALIDA, "w"))

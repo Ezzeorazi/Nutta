@@ -12,6 +12,11 @@ def support(n, R, H):
     if n == "maquina":
         se = (y > 0.80) & (y < 1.02) & (x < 0.2)
         return dict(backZ=float(np.percentile(H[tor, 2], 2)), seatY=float(np.percentile(H[se, 1], 3)))
+    if n == "predicador":
+        se = (y > 0.80) & (y < 1.02) & (x < 0.2)
+        return dict(seatY=float(np.percentile(H[se, 1], 3)))
+    if n == "silla":
+        return dict(backZ=float(np.percentile(H[tor, 2], 2)))
     return {}
 
 
