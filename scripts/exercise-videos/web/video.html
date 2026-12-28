@@ -276,7 +276,7 @@
       $("sa").textContent = v.s4.series;
       $("sb").textContent = v.s4.reps;
       if (v.s4.reps.length > 4) $("ser").style.zoom = 0.88;
-      $("serl").textContent = "series × repeticiones";
+      $("serl").textContent = v.s4.serl ?? "series × repeticiones";
       $("dat").innerHTML = v.s4.datos
         .map((d) => `<div><small>${d[0]}</small><strong>${d[1]}</strong></div>`)
         .join("");
@@ -301,13 +301,22 @@
         END = B[3][1],
         otro = v.ini ? 0 : 1,
         esc = (t) => (t < B[1][0] ? 0 : t < B[2][0] ? 1 : t < B[3][0] ? 2 : 3);
-      // recorrido: ida lenta y controlada, vuelta explosiva
-      function recorrido(fases, u) {
-        let p = v.ini,
+      // Recorrido: ida lenta y controlada, vuelta explosiva. Cada fase va hasta la otra
+      // punta, salvo que diga hasta dónde (la zancada avanza y nunca vuelve atrás).
+      const inicio = v.s3.p0 ?? v.ini;
+      function recorrido(fases, u, desde = inicio) {
+        let p = desde,
           a = Math.max(0, u);
         for (const f of fases) {
           const d = f[3],
-            go = f[0] == "c" ? p : p === v.ini ? otro : v.ini;
+            go =
+              f[0] == "c"
+                ? p
+                : f[4] != null
+                  ? f[4] + desde - inicio
+                  : p === v.ini
+                    ? otro
+                    : v.ini;
           if (a < d) {
             if (f[0] == "c") return p;
             const x = a / d;
@@ -335,11 +344,11 @@
         if (i == 1) {
           const [x, y] = v.s2.p;
           const back = ss(b - 0.62, b, t);
-          return mix(mix(x, y, ss(a + 0.1, a + 1.35, t)), v.ini, back);
+          return mix(mix(x, y, ss(a + 0.1, a + 1.35, t)), inicio, back);
         }
         if (i == 2) return recorrido(F, t - tm.tempo0);
         const k = durF / (b - a - 0.35);
-        return recorrido(F, cl((t - a - 0.1) * k, 0, durF));
+        return recorrido(F, cl((t - a - 0.1) * k, 0, durF), v.s4.p0);
       }
       const sph = (c) => {
         const [az, el, d, o] = c,
@@ -412,6 +421,7 @@
           const x = t - tm.tempo0;
           esf = 0.8 + 0.2 * ss(0, 0.5, x);
         }
+        S.u.uLado.value = k.lado ?? 0;
         for (const m in v.m) S.u[m].value = v.m[m] * on * esf;
         S.u.uPulse.value = 0.35 + 0.4 * beat;
         S.render();

@@ -599,4 +599,356 @@ export const VIDEOS = {
       ],
     },
   },
+  hack: {
+    titulo: "Hack squat",
+    musculos: "CUÁDRICEPS · GLÚTEO",
+    m: { uQua: 1, uGlu: 0.75 },
+    ini: 0,
+    s1: {
+      h: "Espalda y cadera pegadas",
+      d: "Pies al ancho de los hombros, puntas apenas afuera",
+      cam: [
+        [52, 10, 6.0, [0, 0.98, -0.12]],
+        [64, 8, 5.8, [0, 0.98, -0.12]],
+      ],
+      p: [0, 0],
+      marcas: "hack1",
+    },
+    s2: {
+      h: "Bajá hasta la paralela",
+      d: "Rodillas hacia la punta de los pies, talones apoyados",
+      cam: [
+        [74, 5, 5.0, [0, 0.8, 0.06]],
+        [82, 4, 4.9, [0, 0.8, 0.06]],
+      ],
+      p: [0, 1],
+      marcas: "hack2",
+    },
+    s3: {
+      fases: [
+        ["b", "Bajá", "lento, sin rebotar abajo", 3],
+        ["a", "Empujá", "sin trabar las rodillas", 1],
+      ],
+      cam: [
+        [56, 9, 5.9, [0, 0.89, -0.1]],
+        [42, 11, 5.9, [0, 0.89, -0.1]],
+      ],
+    },
+    s4: {
+      series: "4",
+      reps: "6-8",
+      datos: [
+        ["Descanso", "2-3 min"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "3-1"],
+      ],
+      cam: [
+        [34, 12, 6.5, [0, 0.8, -0.12]],
+        [20, 13, 6.5, [0, 0.8, -0.12]],
+      ],
+    },
+  },
+  zancada: {
+    titulo: "Zancada caminando",
+    musculos: "GLÚTEO · CUÁDRICEPS",
+    m: { uGlu: 1, uQua: 1 },
+    // Tres pasos seguidos: uno en s1 y s2, otro en s3 y el último en s4.
+    ini: 0,
+    s1: {
+      h: "Paso largo, torso firme",
+      d: "Más largo, más glúteo; más corto, más cuádriceps",
+      cam: [
+        [66, 8, 6.1, [0, 0.9, 0.3]],
+        [76, 6, 5.8, [0, 0.76, 0.52]],
+      ],
+      p: [0, 1 / 6],
+      marcas: "zancada1",
+    },
+    s2: {
+      h: "Rodilla de atrás casi al piso",
+      d: "El peso va en el pie de adelante, entero apoyado",
+      cam: [
+        [98, 6, 5.6, [0, 0.68, 0.55]],
+        [108, 7, 5.6, [0, 0.72, 0.6]],
+      ],
+      p: [1 / 6, 1 / 6],
+      marcas: "zancada2",
+    },
+    s3: {
+      p0: 1 / 3,
+      fases: [
+        ["b", "Paso y bajá", "derecho, con control", 3, 1 / 2],
+        ["a", "Subí", "empujando con la de adelante", 1, 2 / 3],
+      ],
+      cam: [
+        [50, 8, 5.9, [0, 0.88, 1.1]],
+        [38, 8, 5.9, [0, 0.86, 1.9]],
+      ],
+    },
+    s4: {
+      p0: 2 / 3,
+      series: "3",
+      reps: "10-12",
+      serl: "series × repeticiones por pierna",
+      datos: [
+        ["Descanso", "90 s - 2 min"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "3-1"],
+      ],
+      cam: [
+        [30, 9, 6.6, [0, 0.84, 2.1]],
+        [42, 9, 6.6, [0, 0.84, 2.8]],
+      ],
+    },
+  },
+  rumano: {
+    titulo: "Peso muerto rumano",
+    musculos: "ISQUIOS · GLÚTEO",
+    m: { uHam: 1, uGlu: 0.9, uLum: 0.45 },
+    ini: 0,
+    s1: {
+      h: "Cadera atrás, espalda recta",
+      d: "Rodillas apenas flexionadas todo el tiempo",
+      cam: [
+        [66, 6, 5.4, [0, 0.98, -0.02]],
+        [78, 5, 5.2, [0, 0.96, -0.02]],
+      ],
+      p: [0.45, 1],
+      marcas: "rumano1",
+    },
+    s2: {
+      h: "Barra pegada a las piernas",
+      d: "Hasta donde llegues sin redondear la espalda",
+      cam: [
+        [60, 6, 4.4, [0, 0.76, 0.02]],
+        [70, 5, 4.3, [0, 0.76, 0.02]],
+      ],
+      p: [0.35, 1],
+      marcas: "rumano2",
+    },
+    s3: {
+      fases: [
+        ["b", "Bajá", "la cadera va para atrás", 3],
+        ["a", "Subí", "empujá la cadera adelante", 1],
+      ],
+      cam: [
+        [112, 9, 5.6, [0, 0.98, 0]],
+        [126, 10, 5.6, [0, 0.98, 0]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "8-10",
+      datos: [
+        ["Descanso", "2-3 min"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "3-1"],
+      ],
+      cam: [
+        [134, 11, 6.2, [0, 0.95, 0]],
+        [146, 11, 6.2, [0, 0.95, 0]],
+      ],
+    },
+  },
+  curlpierna: {
+    titulo: "Curl de pierna tumbado, a una pierna",
+    musculos: "ISQUIOS",
+    m: { uHam: 1, uGas: 0.35 },
+    ini: 0,
+    s1: {
+      h: "Rodilla en el eje de la máquina",
+      d: "El rodillo va justo arriba del talón",
+      cam: [
+        [112, 14, 5.7, [0, 0.78, -0.34]],
+        [104, 12, 5.5, [0, 0.78, -0.34]],
+      ],
+      p: [0, 0],
+      marcas: "curlpierna1",
+    },
+    s2: {
+      h: "Cadera pegada al banco",
+      d: "Si se levanta, bajá el peso",
+      cam: [
+        [98, 12, 5.5, [0, 0.8, -0.2]],
+        [106, 13, 5.4, [0, 0.8, -0.2]],
+      ],
+      p: [0, 1],
+      marcas: "curlpierna2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "el talón hacia el glúteo", 1],
+        ["c", "Apretá", "arriba, sin envión", 1],
+        ["b", "Bajá", "hasta casi estirar la pierna", 3],
+      ],
+      cam: [
+        [128, 24, 5.9, [0, 0.72, -0.14]],
+        [140, 26, 5.9, [0, 0.72, -0.14]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "10-12",
+      serl: "series × repeticiones por pierna",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [144, 24, 6.2, [0, 0.76, -0.1]],
+        [154, 25, 6.2, [0, 0.76, -0.1]],
+      ],
+    },
+  },
+  aduccion: {
+    titulo: "Aducción de cadera",
+    musculos: "ADUCTORES",
+    m: { uAdd: 1 },
+    ini: 0,
+    s1: {
+      h: "Arrancá bien abierto",
+      d: "Regulá la máquina hasta donde estire sin que duela",
+      cam: [
+        [14, 24, 5.2, [0, 0.84, 0.1]],
+        [4, 26, 5.1, [0, 0.84, 0.1]],
+      ],
+      p: [0, 0],
+      marcas: "aduccion1",
+    },
+    s2: {
+      h: "Empujá con las rodillas",
+      d: "Los pies solo acompañan, no hacen fuerza",
+      cam: [
+        [-14, 16, 5.1, [0, 0.8, 0.14]],
+        [-22, 15, 5.0, [0, 0.8, 0.14]],
+      ],
+      p: [0, 0.8],
+      marcas: "aduccion2",
+    },
+    s3: {
+      fases: [
+        ["a", "Cerrá", "sin envión", 1],
+        ["c", "Apretá", "las piernas juntas", 1],
+        ["b", "Abrí", "sentí cómo estira", 3],
+      ],
+      cam: [
+        [30, 15, 5.4, [0, 0.86, 0.06]],
+        [18, 16, 5.4, [0, 0.86, 0.06]],
+      ],
+    },
+    s4: {
+      series: "2",
+      reps: "12-20",
+      datos: [
+        ["Miércoles", "12-15"],
+        ["Sábado", "15-20"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [10, 15, 6.0, [0, 0.84, 0.06]],
+        [-4, 15, 6.0, [0, 0.84, 0.06]],
+      ],
+    },
+  },
+  abduccion: {
+    titulo: "Abducción de cadera en máquina",
+    musculos: "GLÚTEO MEDIO",
+    m: { uAbd: 1, uGlu: 0.45 },
+    ini: 0,
+    s1: {
+      h: "Cadera y espalda apoyadas",
+      d: "Agarrate de las manijas para no despegarte",
+      cam: [
+        [58, 14, 5.0, [0, 0.84, 0.06]],
+        [68, 12, 4.8, [0, 0.84, 0.06]],
+      ],
+      p: [0, 0],
+      marcas: "abduccion1",
+    },
+    s2: {
+      h: "Abrí desde la cadera",
+      d: "Hasta donde llegues sin balancear el torso",
+      cam: [
+        [20, 20, 5.4, [0, 0.86, 0.14]],
+        [10, 22, 5.3, [0, 0.86, 0.14]],
+      ],
+      p: [0, 1],
+      marcas: "abduccion2",
+    },
+    s3: {
+      fases: [
+        ["a", "Abrí", "fuerte, sin envión", 1],
+        ["c", "Aguantá", "bien abierto", 1],
+        ["b", "Volvé", "sin que choquen las pesas", 3],
+      ],
+      cam: [
+        [60, 14, 5.4, [0, 0.86, 0.06]],
+        [72, 13, 5.4, [0, 0.86, 0.06]],
+      ],
+    },
+    s4: {
+      series: "2",
+      reps: "12-20",
+      datos: [
+        ["Miércoles", "12-15"],
+        ["Sábado", "15-20"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [56, 15, 6.0, [0, 0.84, 0.02]],
+        [44, 15, 6.0, [0, 0.84, 0.02]],
+      ],
+    },
+  },
+  talones: {
+    titulo: "Elevación de talones sentado",
+    musculos: "SÓLEO · GEMELO",
+    m: { uSol: 1, uGas: 0.5 },
+    ini: 0,
+    s1: {
+      h: "Solo la punta del pie apoyada",
+      d: "Con la rodilla doblada trabaja más el sóleo",
+      cam: [
+        [64, 8, 5.5, [0, 0.82, 0.32]],
+        [76, 6, 5.4, [0, 0.82, 0.32]],
+      ],
+      p: [0.38, 0.38],
+      marcas: "talones1",
+    },
+    s2: {
+      h: "Bajá bien el talón",
+      d: "Abajo es donde más estira el músculo",
+      cam: [
+        [86, 5, 5.1, [0, 0.82, 0.32]],
+        [96, 5, 5.0, [0, 0.82, 0.32]],
+      ],
+      p: [0.6, 0],
+      marcas: "talones2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "lo más alto que puedas", 1],
+        ["c", "Apretá", "arriba, sin rebotar", 1],
+        ["b", "Bajá", "hasta sentir que estira", 3],
+      ],
+      cam: [
+        [112, 9, 5.5, [0, 0.84, 0.26]],
+        [126, 10, 5.5, [0, 0.84, 0.26]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "12-15",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [74, 10, 5.9, [0, 0.8, 0.3]],
+        [58, 11, 5.9, [0, 0.8, 0.3]],
+      ],
+    },
+  },
 };

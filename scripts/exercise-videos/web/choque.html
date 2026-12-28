@@ -1,0 +1,67 @@
+<!doctype html>
+<body>
+  <canvas id="c"></canvas>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./three/build/three.module.js",
+        "three/addons/": "./three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    // Cuánto se mete el cuerpo adentro de cada pieza del equipamiento (lo lee choque.mjs).
+    import * as THREE from "three";
+    import { makeStudio } from "./studio.js";
+    const n = new URLSearchParams(location.search).get("n"),
+      S = await makeStudio(document.getElementById("c"), 64, 64, n),
+      piel = S.geo.attributes.position,
+      peor = {};
+    // Profundidad de un punto adentro de la pieza, en sus propios ejes; negativa si está afuera.
+    const hondo = (g, h, c) =>
+      g.type.includes("Cylinder")
+        ? (v) =>
+            Math.min(
+              g.parameters.radiusTop - Math.hypot(v.x, v.z),
+              h.y - Math.abs(v.y),
+            )
+        : g.type.includes("Lathe")
+          ? (v) => Math.min(h.x - Math.hypot(v.x, v.z), h.y - Math.abs(v.y))
+          : g.type.includes("Box")
+            ? (v) =>
+                Math.min(
+                  ...["x", "y", "z"].map((e) => h[e] - Math.abs(v[e] - c[e])),
+                )
+            : null;
+    for (const p of [0, 0.17, 0.33, 0.5, 0.67, 0.83, 1]) {
+      S.pose(p);
+      S.s.updateMatrixWorld(true);
+      let pieza = 0;
+      S.gear.g.traverse((o) => {
+        if (!o.isMesh) return;
+        pieza++;
+        o.geometry.computeBoundingBox();
+        const b = o.geometry.boundingBox,
+          h = b.getSize(new THREE.Vector3()).multiplyScalar(0.5),
+          f = hondo(o.geometry, h, b.getCenter(new THREE.Vector3()));
+        if (!f) return;
+        const m = o.matrixWorld.clone().invert(),
+          v = new THREE.Vector3();
+        for (let i = 0; i < piel.count; i++) {
+          const d = f(v.fromBufferAttribute(piel, i).applyMatrix4(m));
+          if (d > 0.004 && d > (peor[pieza]?.d ?? 0))
+            peor[pieza] = {
+              d,
+              p,
+              tipo: o.geometry.type.replace(/Geometry|Rounded/g, ""),
+              medidas: h.toArray().map((x) => (2 * x).toFixed(2)),
+              donde: [piel.getX(i), piel.getY(i), piel.getZ(i)].map((x) =>
+                x.toFixed(2),
+              ),
+            };
+        }
+      });
+    }
+    window.peor = Object.values(peor);
+  </script>
+</body>

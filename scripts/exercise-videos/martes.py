@@ -3,48 +3,6 @@
 from comun import *
 
 
-def muneca(R, sd, W, axis, point, off):
-    """Centro del agarre que deja la muñeca en W: para cuando manda el codo y no la barra."""
-    P = Pose(R)
-    w, mid, h0, a0, pal = P.hinge(sd)
-    a1 = nz(np.asarray(axis, float))
-    h1 = np.asarray(point, float)
-    h1 = nz(h1 - (h1 @ a1) * a1)
-    RH = np.stack([h1, a1, np.cross(h1, a1)], 1) @ np.stack([h0, a0, np.cross(h0, a0)], 1).T
-    return W + RH @ ((mid - w) * off[0] + pal * off[1])
-
-
-def codo_sobre(R, P, sd, W, lado):
-    """De todos los codos posibles, el que deja el antebrazo colgando a plomo sobre la mano."""
-    S = P.at("upperarm01" + sd)
-    h = lambda n: R.head[R.ix[n + sd]]
-    L1 = np.linalg.norm(h("lowerarm01") - h("upperarm01"))
-    L2 = np.linalg.norm(h("wrist") - h("lowerarm01"))
-    d = nz(W - S)
-    D = min(np.linalg.norm(W - S), (L1 + L2) * 0.999)
-    x = (L1 * L1 - L2 * L2 + D * D) / (2 * D)
-    r = np.sqrt(max(L1 * L1 - x * x, 0))
-    a = nz(np.cross(d, V(0, 0.3, 1)))
-    b = np.cross(d, a)
-    f = np.linspace(0, 2 * np.pi, 721)[:, None]
-    v = np.cos(f) * a + np.sin(f) * b
-    E = S + d * x + v * r
-    c = (E[:, 0] - W[0] - lado * np.sign(W[0])) ** 2 + (E[:, 2] - W[2]) ** 2 + 9 * (E[:, 1] < W[1])
-    return v[c.argmin()]
-
-
-def hombros(P):
-    return (P.at("upperarm01.L") + P.at("upperarm01.R")) / 2
-
-
-def llevar_hombros(P, destino):
-    """Corre el cuerpo entero hasta que los hombros queden en `destino`."""
-    P.solve()
-    P.pos = P.pos + destino - hombros(P)
-    P.solve()
-    return hombros(P)
-
-
 # ---------- 1. Remo Pendlay ----------
 def pendlay(R, p):
     P = Pose(R)

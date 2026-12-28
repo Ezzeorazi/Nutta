@@ -1,16 +1,16 @@
 """Comprueba en números lo que los carteles afirman."""
 
-import rig, ex, numpy as np, bake
+import rig, ex, numpy as np, bake, sys
 
-R = rig.Rig()
 A = lambda a, b: np.degrees(np.arccos(np.clip(rig.nz(a) @ rig.nz(b), -1, 1)))
 
 
 def K(n, p):
+    R = ex.cuerpo(n)
     P, eq, fl = ex.ALL[n](R, p)
-    H = R.hi(R.skin(P.G, P.h), {k: v for k, v in fl.items() if k in R.bulge})
-    eq.update(bake.support(n, R, H))
-    return {k: np.array(v) for k, v in ex.key(P, **eq).items()}, H
+    H = R.malla(P, {k: v for k, v in fl.items() if k in R.bulge})
+    eq.update(bake.support(n, R, H, eq))
+    return {k: np.array(v) if isinstance(v, list) else v for k, v in ex.key(P, **eq).items()}, H
 
 
 def luz(H, a, b, r, donde=True):
@@ -22,7 +22,7 @@ def luz(H, a, b, r, donde=True):
     return round(1000 * (q[(t > 0) & (t < np.linalg.norm(b - a)) & donde].min() - r))
 
 
-if __name__ == "__main__":
+def lunes():
     k, H = K("banca", 1)
     u = k["elL"] - k["shL"]
     print(
@@ -100,6 +100,9 @@ if __name__ == "__main__":
             "° miny",
             H[:, 1].min().round(3),
         )
+
+
+def martes():
     for p in (0, 0.5, 0.8, 1):
         k, H = K("pendlay", p)
         t = k["neck"] - k["hip"]
@@ -171,3 +174,89 @@ if __name__ == "__main__":
             "° | hombro cm",
             round(100 * k["shL"][1], 1),
         )
+
+
+def miercoles():
+    flexion = lambda k, s: A(k["knee" + s] - k["hip" + s], k["ank" + s] - k["knee" + s])
+    for p in (0, 1):
+        k, _ = K("hack", p)
+        m = k["kneeL"] - k["hipL"]
+        c = k["kneeL"] - k["ankL"]
+        print(
+            "hack p",
+            p,
+            "flexión rodilla",
+            round(flexion(k, "L")),
+            "° | muslo",
+            round(np.degrees(np.arctan2(m[1], m[2]))),
+            "° contra plataforma",
+            k["plat"],
+            "° | tobillo flexiona",
+            round(np.degrees(np.arctan2(c[2], c[1])) + k["plat"]),
+            "°",
+        )
+    for p in (0.1, 1 / 6, 1 / 3, 1 / 2):
+        k, H = K("zancada", p)
+        s, o = ("L", "R") if k["frente"] > 0 else ("R", "L")
+        r = k["knee" + o]
+        q = np.linalg.norm(H[:, [0, 2]] - r[[0, 2]], axis=1) < 0.06
+        c = k["knee" + s] - k["ank" + s]
+        t = k["neck"] - k["hip"]
+        print(
+            "zancada p",
+            round(p, 2),
+            "rodilla de atrás al piso mm",
+            round(1000 * H[q, 1].min()),
+            "| flexión adelante",
+            round(flexion(k, s)),
+            "° atrás",
+            round(flexion(k, o)),
+            "° | canilla",
+            round(np.degrees(np.arctan2(c[2], c[1]))),
+            "° | torso",
+            round(np.degrees(np.arctan2(t[2], t[1]))),
+            "°",
+        )
+    for p in (0, 0.45, 1):
+        k, H = K("rumano", p)
+        t = k["neck"] - k["hip"]
+        print(
+            "rumano p",
+            p,
+            "torso vs piso",
+            round(np.degrees(np.arcsin(rig.nz(t)[1]))),
+            "° | flexión rodilla",
+            round(flexion(k, "L")),
+            "° | luz barra-pierna mm",
+            luz(H, [-0.2, *k["bar"][1:]], [0.2, *k["bar"][1:]], 0.014),
+            "| barra-rodilla cm",
+            round(100 * (k["bar"][1] - k["kneeL"][1])),
+            "| barra-mitad del pie cm",
+            round(100 * (k["bar"][2] - k["ankL"][2] - 0.06), 1),
+        )
+    for p in (0, 0.5, 1):
+        k, _ = K("curlpierna", p)
+        t = k["neck"] - k["hip"]
+        print("curlpierna p", p, "flexión", round(flexion(k, "L")), "° la otra", round(flexion(k, "R")), "°")
+    for n in ("aduccion", "abduccion"):
+        for p in (0, 1):
+            k, _ = K(n, p)
+            a, b = k["kneeL"] - k["hipL"], k["kneeR"] - k["hipR"]
+            print(n, "p", p, "entre muslos", round(A(a * [1, 0, 1], b * [1, 0, 1])), "°")
+    for p in (0, 0.38, 1):
+        k, H = K("talones", p)
+        n = len(ex.cuerpo("talones").H)
+        z = H[n:]
+        print(
+            "talones p",
+            p,
+            "flexión rodilla",
+            round(flexion(k, "L")),
+            "° | talón contra el apoyo cm",
+            round(100 * (z[z[:, 2] < k["ankL"][2] - 0.02, 1].min() - k["apoyo"][1]), 1),
+        )
+
+
+if __name__ == "__main__":
+    for dia in sys.argv[1:] or ("lunes", "martes", "miercoles"):
+        globals()[dia]()

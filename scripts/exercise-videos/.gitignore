@@ -11,4 +11,5 @@ web/three
 web/fonts/
 web/*.v
 web/*.json
-web/rest.*
+web/corto.*
+web/largo.*

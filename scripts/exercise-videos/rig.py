@@ -1,6 +1,6 @@
 """Rig: cinemática (IK de brazos y piernas), skinning con delta-mush, y máscaras musculares."""
 
-import numpy as np, scipy.sparse as sp, body
+import numpy as np, scipy.sparse as sp, body, piernas, zapatos
 from matplotlib.path import Path as MPath
 
 nz = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
@@ -48,7 +48,9 @@ smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - 
 
 
 class Rig:
-    def __init__(s):
+    def __init__(s, corto=False):
+        # corto: el short termina arriba del muslo, para los días de pierna
+        s.ruedo = 0.845 if corto else 0.70
         b = body.load()
         s.__dict__.update(b)
         s.ix = {n: i for i, n in enumerate(s.names)}
@@ -97,6 +99,14 @@ class Rig:
         s.T = np.r_[s.Q[:, [0, 1, 2]], s.Q[:, [0, 2, 3]]]
         s.H = s.M @ s.V
         s._masks()
+        # las zapatillas van a continuación del cuerpo, en la misma malla
+        s.zap, t, color = zapatos.modelo()
+        at = np.zeros((len(color), s.attr.shape[1]))
+        at[:, 7], at[:, 11], at[:, 23] = 1, color, np.sign(s.zap[:, 0])
+        s.T = np.r_[s.T, t + len(s.H)]
+        s.attr = np.r_[s.attr, at]
+        s.fn = np.r_[s.fn, np.zeros((len(at), 3))]
+        s.fw = np.r_[s.fw, np.zeros(len(at))]
 
     def _shoes(s):
         # Los dedos del pie se funden en una puntera: suavizado fuerte + un poco de volumen.
@@ -114,6 +124,11 @@ class Rig:
         N = s.normals(X, s.F)
         X = X + N * 0.007 * w + N * 0.011 * toe
         X[:, 1] = np.maximum(X[:, 1], X[:, 1].min())
+        # Los dedos se encogen: quedan adentro de la zapatilla, que dobla sin que asomen.
+        f = (X[:, 1] < 0.10) & (X[:, 2] > 0.09)
+        k = smooth(0.09, 0.14, X[f, 2])[:, None]
+        cx = np.sign(X[f, :1]) * 0.215
+        X[f] += k * (np.c_[cx, np.full(f.sum(), 0.034), 0.112 + 0 * k] - X[f]) * [0.45, 0.5, 0.85]
         s.V = X
         lo = s.V[:, 1].min()
         s.V[:, 1] -= lo
@@ -121,7 +136,7 @@ class Rig:
         s.tail[:, 1] -= lo
         # Short: se tapa el pliegue y la ingle, y se separa de la piel.
         y = s.V[:, 1]
-        sh = smooth(1.06, 1.045, y) * smooth(0.70, 0.72, y) * (np.abs(s.V[:, 0]) < 0.26)
+        sh = smooth(1.06, 1.045, y) * smooth(s.ruedo, s.ruedo + 0.02, y) * (np.abs(s.V[:, 0]) < 0.26)
         s.shw = sh
         w = sh[:, None]
         X = s.V.copy()
@@ -188,6 +203,10 @@ class Rig:
         for k, a in flex.items():
             d += a * s.bulge[k]
         return H + N * d[:, None]
+
+    def malla(s, P, flex={}):
+        """Todos los vértices en la pose: el cuerpo y después las zapatillas."""
+        return np.r_[s.hi(s.skin(P.G, P.h), flex), zapatos.poner(s, P)]
 
     # ---------- músculos ----------
     def _masks(s):
@@ -340,6 +359,19 @@ class Rig:
         m = {k: smooth(-0.002, 0.007, v) for k, v in sd.items()}
         # la malla de la espalda es más gruesa: con el mismo borde se veía dentado
         m.update({k: smooth(-0.004, 0.012, sd[k]) for k in ("lat", "tra")})
+        sp_, surco, fibras, pierna_ = piernas.mascaras(s, H, N, poly)
+        Ah = body.adjacency(s.Q, len(H))
+        Ph = sp.diags(1 / np.asarray(Ah.sum(1)).ravel()) @ Ah
+        for k, v in sp_.items():  # la malla de la pierna es gruesa y el borde salía dentado
+            v = np.clip(v, -0.03, 0.08)
+            for _ in range(3):
+                v = 0.4 * v + 0.6 * (Ph @ v)
+            sp_[k] = v
+        sd.update(sp_)
+        s.pierna = pierna_
+        m.update({k: smooth(-0.004, 0.009, v) for k, v in sp_.items()})
+        tela = np.asarray(s.M @ s.shw).ravel()  # el relieve no se marca a través del short
+        surco = surco * (1 - tela)
         tend = np.zeros(len(H))
         for yy in (1.285, 1.225, 1.163):
             tend = np.maximum(tend, np.exp(-(((y - yy - 0.012 * (ax / 0.07)) / 0.0062) ** 2)))
@@ -359,6 +391,7 @@ class Rig:
                 0.6 * edge(tra, 0.009) * (y < 1.52),
                 0.8 * np.exp(-((ax / 0.006) ** 2)) * (y > 1.10) * (y < 1.54) * (N[:, 2] < -0.3),
                 0.8 * np.exp(-((ax / 0.006) ** 2)) * (y > 1.34) * (y < 1.5) * (N[:, 2] > 0.3),
+                surco,
             ]
         )
         bump = lambda d, w: np.where(d > 0, 1 - np.exp(-np.maximum(d, 0) / w), 0)
@@ -372,6 +405,13 @@ class Rig:
             + 0.0030 * bump(db, 0.014)
             + 0.0055 * bump(lat, 0.022)
             + 0.0045 * bump(tra, 0.018)
+            + (1 - tela)
+            * (
+                0.0040 * bump(sd["qua"], 0.022)
+                + 0.0035 * bump(sd["ham"], 0.020)
+                + 0.0035 * bump(sd["gas"], 0.014)
+                + 0.0015 * bump(sd["sol"], 0.012)
+            )
             - 0.0022 * cav
         )
         s.bulge = {
@@ -382,6 +422,11 @@ class Rig:
             "bic": 0.0095 * bump(db, 0.022) * smooth(0.05, 0.14, t) * smooth(0.268, 0.19, t),
             "lat": 0.0055 * bump(lat, 0.035),
             "tra": 0.0045 * bump(tra, 0.028),
+            "qua": 0.0060 * bump(sd["qua"], 0.035),
+            "ham": 0.0080 * bump(sd["ham"], 0.032),
+            "glu": 0.0070 * bump(sd["glu"], 0.040),
+            "gas": 0.0060 * bump(sd["gas"], 0.022),
+            "sol": 0.0040 * bump(sd["sol"], 0.018),
         }
         # dirección de fibras: una coordenada que varía a lo ancho del músculo
         ins = np.array([0.30, 1.462])
@@ -398,6 +443,8 @@ class Rig:
         fib = np.where(m["bic"] > 0.02, np.radians(th) * 8, fib)
         fib = np.where(m["lat"] > 0.02, np.arctan2(y - 1.44, 0.27 - vuelta) * 24, fib)
         fib = np.where(m["tra"] > 0.02, np.arctan2(y - 1.52, 0.20 - ax) * 24, fib)
+        for d, f in fibras:
+            fib = np.where(d > 0, f, fib)
         hy = H[:, 1]
         shorts = (ax < 0.29) * 1.0
         shoes = 0 * hy
@@ -421,7 +468,15 @@ class Rig:
                 m["lat"],
                 m["tra"],
                 m["bic"],
-                0 * hy,
+                m["lum"],
+                m["qua"],
+                m["ham"],
+                m["glu"],
+                m["add"],
+                m["abd"],
+                m["gas"],
+                m["sol"],
+                np.sign(H[:, 0]),
             ],
             1,
         )
@@ -433,6 +488,8 @@ class Pose:
         p.r = rig
         p.loc = {}
         p.glob = {}
+        p.miss = p.falta = 0
+        p.punta = {}  # grados que dobla la puntera de cada zapatilla
         p.root = np.eye(3)
         p.pos = rig.head[rig.ix["root"]].copy()
 
@@ -581,5 +638,6 @@ class Pose:
             0.5,
         )
         p.glob["foot" + side] = np.asarray(foot, float)
+        p.falta = max(p.falta, np.linalg.norm(W - ankle))  # cuánto no llegó la pierna
         p.solve()
         return E

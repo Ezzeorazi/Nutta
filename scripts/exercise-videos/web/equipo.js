@@ -463,4 +463,392 @@ export const GEAR = {
     );
     return { g, up() {} };
   },
+  hack(K) {
+    const k = K[0],
+      e = k.espalda,
+      sube = new THREE.Vector3(...k.sube),
+      sale = new THREE.Vector3(...k.sale),
+      // carro: y va a lo largo del respaldo y z sale hacia el pecho
+      carro = G(
+        box(0.4, 0.84, 0.07, pad, [0, -0.24, e - 0.036], 0.03),
+        box(0.24, 0.2, 0.06, pad, [0, 0.285, e + 0.012], 0.028),
+        box(0.5, 0.96, 0.03, frameM, [0, -0.16, e - 0.09]),
+        cyl(0.02, 1.0, steel, [0, 0.06, e - 0.2], "x"),
+      );
+    for (const s of [-1, 1]) {
+      const m = [s * k.manoL[0], -0.01, 0.215];
+      carro.add(
+        box(0.115, 0.075, 0.27, pad, [s * 0.15, 0.122, 0.005], 0.03),
+        beam(
+          [s * 0.15, 0.165, e - 0.08],
+          [s * 0.15, 0.165, 0.14],
+          0.05,
+          0.03,
+          frameM,
+        ),
+        beam(
+          [s * 0.15, 0.165, 0.12],
+          [m[0], m[1] + 0.115, m[2]],
+          0.035,
+          0.03,
+          frameM,
+        ),
+        cyl(0.0165, 0.2, rubber, [m[0], m[1] + 0.02, m[2]], "y"),
+        mesh(new THREE.SphereGeometry(0.022, 20, 16), green, [
+          m[0],
+          m[1] - 0.085,
+          m[2],
+        ]),
+        cyl(0.036, 0.05, green, [s * 0.34, 0.16, e - 0.1], "x"),
+        cyl(0.036, 0.05, green, [s * 0.34, -0.5, e - 0.1], "x"),
+        cyl(0.034, 0.02, green, [s * 0.49, 0.06, e - 0.2], "x"),
+      );
+      const d = plate(0.17, 0.046, dark);
+      d.position.set(s * 0.45, 0.06, e - 0.2);
+      carro.add(d);
+    }
+    carro.quaternion.setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), sube, sale),
+    );
+    // las guías pasan por detrás del respaldo y llegan al piso
+    const g = G(carro),
+      q = new THREE.Vector3(...k.hombro).addScaledVector(sale, e - 0.15),
+      en = (t, x) => q.clone().addScaledVector(sube, t).setX(x).toArray(),
+      piso = -(q.y - 0.04) / sube.y,
+      alto = en(0.42, 0);
+    for (const s of [-1, 1])
+      g.add(
+        beam(en(piso, s * 0.34), en(0.42, s * 0.34), 0.06, 0.06, frameM),
+        beam(
+          [s * 0.34, 0.03, alto[2]],
+          [s * 0.34, alto[1], alto[2]],
+          0.06,
+          0.06,
+          frameM,
+        ),
+        box(0.07, 0.05, k.tob[2] + 0.2 - alto[2], frameM, [
+          s * 0.34,
+          0.025,
+          (k.tob[2] + 0.2 + alto[2]) / 2,
+        ]),
+        beam(
+          [s * 0.3, 0.03, k.tob[2] + 0.12],
+          [s * 0.3, k.tob[1] - 0.06, k.tob[2] + 0.12],
+          0.05,
+          0.05,
+          frameM,
+        ),
+      );
+    const a = (k.plat * Math.PI) / 180,
+      pl = box(0.74, 0.03, 0.44, dark, [
+        0,
+        k.tob[1] - Math.cos(a) * 0.092 + Math.sin(a) * 0.06,
+        k.tob[2] + Math.sin(a) * 0.092 + Math.cos(a) * 0.06,
+      ]);
+    pl.rotation.x = -a;
+    g.add(
+      pl,
+      box(0.72, 0.05, 0.06, frameM, [0, 0.025, k.tob[2] + 0.17]),
+      box(0.72, 0.05, 0.06, frameM, [0, 0.025, alto[2]]),
+      box(0.72, 0.06, 0.06, frameM, [0, alto[1], alto[2]]),
+    );
+    return { g, up: (q) => carro.position.set(...q.hombro) };
+  },
+  zancada(K) {
+    return GEAR.lateral(K);
+  },
+  rumano() {
+    // discos chicos: los grandes tapan las piernas, que son lo que hay que mirar
+    const b = barbell(false, 0.155),
+      g = G(b);
+    return { g, up: (k) => b.position.set(...k.bar) };
+  },
+  curlpierna(K) {
+    const k = K[0],
+      // el banco baja hacia los dos lados desde la cadera
+      cae = (k.cae * Math.PI) / 180,
+      n = k.panza,
+      t = [0, n[2], -n[1]], // de la cadera a la cabeza
+      y0 = (d, v) => v.map((x) => x * d),
+      c = k.hipL,
+      dt = k.pecho - (c[1] * n[1] + c[2] * n[2]),
+      nm = [0, -Math.cos(cae), Math.sin(cae)],
+      tm = [0, -Math.sin(cae), -Math.cos(cae)],
+      dm = k.muslo - (c[1] * nm[1] + c[2] * nm[2]),
+      en = (a, u, b, w) =>
+        [0, 1, 2].map((i) => (i ? c[i] : 0) + y0(a, u)[i] + y0(b, w)[i]),
+      pt = box(0.36, 0.07, 0.56, pad, en(0.235, t, dt + 0.036, n), 0.03),
+      pm = box(0.4, 0.07, 0.4, pad, en(0.2, tm, dm + 0.036, nm), 0.03),
+      z1 = k.elL[2] + 0.02,
+      ye = k.elL[1] - 0.052;
+    pt.rotation.x = Math.atan2(-t[1], t[2]);
+    pm.rotation.x = -cae;
+    const g = G(
+      pt,
+      pm,
+      beam(
+        en(0.44, t, dt + 0.1, n),
+        en(-0.02, t, dt + 0.1, n),
+        0.07,
+        0.05,
+        frameM,
+      ),
+      beam(
+        en(0.0, tm, dm + 0.1, nm),
+        en(0.4, tm, dm + 0.1, nm),
+        0.07,
+        0.05,
+        frameM,
+      ),
+      beam([0, 0.03, 0.3], en(0.3, t, dt + 0.1, n), 0.07, 0.07, frameM),
+      beam([0, 0.03, -0.3], en(0.3, tm, dm + 0.1, nm), 0.07, 0.07, frameM),
+      box(0.08, 0.05, 1.0, frameM, [0, 0.025, -0.02]),
+      box(0.56, 0.05, 0.08, frameM, [0, 0.025, 0.46]),
+      box(0.62, 0.05, 0.08, frameM, [0, 0.025, -0.5]),
+      box(0.64, 0.045, 0.05, frameM, [0, ye - 0.047, z1]),
+      beam([0, 0.03, z1], [0, ye - 0.05, z1], 0.06, 0.06, frameM),
+      beam(
+        [-0.33, 0.03, -0.5],
+        [-0.33, k.eje[1], k.eje[2]],
+        0.06,
+        0.06,
+        frameM,
+      ),
+      box(0.36, 0.05, 0.06, frameM, [-0.17, 0.025, -0.5]),
+      cyl(0.045, 0.1, green, [-0.33, k.eje[1], k.eje[2]], "x"),
+    );
+    for (const s of [-1, 1]) {
+      const m = s > 0 ? k.manoL : k.manoR,
+        x = s * k.elL[0];
+      g.add(
+        box(0.115, 0.05, 0.2, pad, [x, ye, k.elL[2] + 0.03], 0.02),
+        beam(
+          [x, ye - 0.045, z1],
+          [m[0], ye - 0.045, m[2]],
+          0.04,
+          0.035,
+          frameM,
+        ),
+        cyl(0.0165, 0.15, rubber, m, "y"),
+        cyl(0.0125, m[1] - ye + 0.05, steel, [
+          m[0],
+          (m[1] + ye) / 2 - 0.03,
+          m[2],
+        ]),
+        mesh(new THREE.SphereGeometry(0.021, 20, 16), green, [
+          m[0],
+          m[1] + 0.085,
+          m[2],
+        ]),
+      );
+    }
+    // brazo de la máquina: gira en el eje de la rodilla y empuja con el rodillo.
+    // Va del lado que no trabaja, para que no tape la pierna.
+    const largo = Math.hypot(k.rodillo[1] - k.eje[1], k.rodillo[2] - k.eje[2]),
+      d = plate(0.13, 0.04, dark),
+      brazo = G(
+        beam([-0.33, 0, -0.16], [-0.33, 0, largo], 0.035, 0.05, frameM),
+        cyl(0.014, 0.6, steel, [-0.05, 0, largo], "x"),
+        cyl(0.046, 0.46, rubber, [0, 0, largo], "x"),
+        cyl(0.038, 0.012, green, [0.236, 0, largo], "x"),
+        cyl(0.02, 0.13, steel, [-0.4, 0, -0.13], "x"),
+        d,
+      );
+    d.position.set(-0.41, 0, -0.13);
+    brazo.position.set(0, k.eje[1], k.eje[2]);
+    g.add(brazo);
+    return {
+      g,
+      up: (q) => {
+        brazo.rotation.x = -Math.atan2(
+          q.rodillo[1] - q.eje[1],
+          q.rodillo[2] - q.eje[2],
+        );
+      },
+    };
+  },
+  aduccion(K, lado = -1) {
+    // lado: de qué costado del muslo va la almohadilla (-1 adentro, 1 afuera)
+    const k = K[0],
+      sy = k.seatY,
+      n = k.sale,
+      t = [0, n[2], -n[1]], // de la cadera a la cabeza
+      en = (a, b) => [0, t[1] * a + n[1] * b, t[2] * a + n[2] * b],
+      base = k.hip[1] * t[1] + k.hip[2] * t[2],
+      bp = box(0.36, 0.72, 0.07, pad, en(base + 0.42, k.espalda - 0.036), 0.03),
+      zb = en(base + 0.4, k.espalda - 0.036)[2] - 0.22;
+    bp.rotation.x = Math.atan2(t[2], t[1]);
+    const g = G(
+      bp,
+      box(0.42, 0.075, 0.4, pad, [0, sy - 0.0375, 0.02], 0.03),
+      box(0.1, sy - 0.09, 0.1, frameM, [0, (sy - 0.09) / 2, 0.0]),
+      box(0.09, 0.05, 0.62 - zb, frameM, [0, 0.025, (0.42 + zb) / 2]),
+      box(0.6, 0.05, 0.08, frameM, [0, 0.025, 0.36]),
+      box(0.6, 0.05, 0.08, frameM, [0, 0.025, zb]),
+      beam(
+        [0, sy + 0.45, zb],
+        en(base + 0.42, k.espalda - 0.08),
+        0.06,
+        0.06,
+        frameM,
+      ),
+      box(0.32, 0.05, 0.14, frameM, [0, 1.5, zb]),
+      cyl(0.009, 1.46, steel, [-0.1, 0.77, zb]),
+      cyl(0.009, 1.46, steel, [0.1, 0.77, zb]),
+      beam([-0.18, 0.03, zb], [-0.18, 1.52, zb], 0.05, 0.05, frameM),
+      beam([0.18, 0.03, zb], [0.18, 1.52, zb], 0.05, 0.05, frameM),
+    );
+    for (let i = 0; i < 9; i++)
+      g.add(
+        box(
+          0.28,
+          0.036,
+          0.1,
+          i == 5 ? green : dark,
+          [0, 0.1 + i * 0.041, zb],
+          0.005,
+        ),
+      );
+    const brazos = [];
+    for (const s of [-1, 1]) {
+      const m = s > 0 ? k.manoL : k.manoR,
+        c = s > 0 ? k.hipL : k.hipR,
+        r = s > 0 ? k.kneeL : k.kneeR,
+        a = s > 0 ? k.ankL : k.ankR,
+        largo = Math.hypot(r[0] - c[0], r[2] - c[2]),
+        pie = Math.hypot(a[0] - c[0], a[2] - c[2]),
+        // en el brazo, z va por el muslo; el origen es la cadera, que es donde gira
+        x = s * lado * (lado < 0 ? 0.103 : 0.094),
+        y = a[1] - c[1] - 0.0885,
+        b = G(
+          box(0.05, 0.17, 0.2, pad, [x, 0.0, largo - 0.075], 0.022),
+          box(0.022, 0.12, 0.15, frameM, [
+            x + s * lado * 0.034,
+            -0.01,
+            largo - 0.075,
+          ]),
+          beam(
+            [x + s * lado * 0.034, 0.02, largo - 0.11],
+            [x + s * lado * 0.034, -0.21, largo - 0.11],
+            0.03,
+            0.045,
+            frameM,
+          ),
+          beam(
+            [0, -0.21, 0.02],
+            [x + s * lado * 0.034, -0.21, largo - 0.1],
+            0.045,
+            0.045,
+            frameM,
+          ),
+          beam(
+            [0, -0.21, largo - 0.12],
+            [0, y - 0.005, pie - 0.092],
+            0.04,
+            0.03,
+            frameM,
+          ),
+          box(0.12, 0.022, 0.29, dark, [0, y, pie + 0.075]),
+          box(0.12, 0.012, 0.02, green, [0, y + 0.012, pie + 0.21], 0.004),
+        );
+      b.position.set(c[0], c[1], c[2]);
+      brazos.push([b, s]);
+      g.add(
+        b,
+        cyl(0.04, 0.06, green, [c[0], c[1] - 0.21, c[2]]),
+        cyl(0.0165, 0.17, rubber, m, "z"),
+        mesh(new THREE.SphereGeometry(0.021, 20, 16), green, [
+          m[0],
+          m[1],
+          m[2] + 0.095,
+        ]),
+        beam(
+          [m[0], m[1], m[2] - 0.085],
+          [m[0], sy - 0.1, m[2] - 0.1],
+          0.03,
+          0.03,
+          frameM,
+        ),
+        beam(
+          [m[0], sy - 0.1, m[2] - 0.1],
+          [0, sy - 0.1, m[2] - 0.1],
+          0.035,
+          0.035,
+          frameM,
+        ),
+      );
+    }
+    return {
+      g,
+      up: (q) => {
+        for (const [b, s] of brazos)
+          b.rotation.y = (s * q.abre * Math.PI) / 180;
+      },
+    };
+  },
+  abduccion(K) {
+    return GEAR.aduccion(K, 1);
+  },
+  talones(K) {
+    const k = K[0],
+      sy = k.seatY,
+      [, ya, za] = k.apoyo,
+      piv = [0, 0.4, za + 0.36],
+      g = G(
+        box(0.38, 0.075, 0.36, pad, [0, sy - 0.0375, 0.02], 0.03),
+        beam([0, sy - 0.07, 0.0], [0, 0.03, 0.0], 0.075, 0.075, frameM),
+        box(0.08, 0.05, piv[2] + 0.2, frameM, [0, 0.025, piv[2] / 2]),
+        box(0.56, 0.05, 0.08, frameM, [0, 0.025, -0.12]),
+        box(0.56, 0.05, 0.08, frameM, [0, 0.025, piv[2]]),
+        // apoyo redondo: el pie gira encima sin despegarse
+        cyl(0.045, 0.5, rubber, [0, ya - 0.045, za], "x"),
+        cyl(0.036, 0.52, green, [0, ya - 0.045, za], "x"),
+        beam([0, 0.03, piv[2]], piv, 0.06, 0.06, frameM),
+        cyl(0.04, 0.12, green, piv, "x"),
+      );
+    for (const s of [-1, 1])
+      g.add(
+        beam(
+          [s * 0.17, 0.03, za],
+          [s * 0.17, ya - 0.06, za],
+          0.045,
+          0.045,
+          frameM,
+        ),
+      );
+    g.add(box(0.4, 0.05, 0.06, frameM, [0, 0.025, za]));
+    // la palanca sale de la almohadilla, pasa entre las rodillas y gira adelante
+    const tapa = G(
+        cyl(0.052, 0.5, pad, [0, 0, 0], "x"),
+        cyl(0.04, 0.515, green, [0, 0, 0], "x"),
+        cyl(0.0165, 0.4, rubber, [0, 0.06, 0.125], "x"),
+        beam([0, 0, 0], [0, 0.06, 0.125], 0.04, 0.035, frameM),
+      ),
+      palanca = new THREE.Group();
+    g.add(tapa, palanca);
+    const d = [-1, 1].map((s) => {
+      const p = plate(0.15, 0.046, dark);
+      p.userData.x = s * 0.085;
+      return p;
+    });
+    const eje = cyl(0.02, 0.32, steel, [0, 0, 0], "x");
+    g.add(...d, eje);
+    return {
+      g,
+      up: (q) => {
+        const a = q.alm;
+        tapa.position.set(...a);
+        const codo = [0, a[1] + 0.02, a[2] + 0.3],
+          m = codo.map((v, i) => v * 0.45 + piv[i] * 0.55);
+        palanca.clear();
+        palanca.add(
+          beam(a, codo, 0.045, 0.05, frameM),
+          beam(codo, piv, 0.045, 0.05, frameM),
+          mesh(new THREE.SphereGeometry(0.031, 20, 16), frameM, codo),
+        );
+        eje.position.set(...m);
+        for (const p of d) p.position.set(p.userData.x, m[1], m[2]);
+      },
+    };
+  },
 };

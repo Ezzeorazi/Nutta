@@ -86,12 +86,13 @@ export async function makeStudio(canvas, W, H, name, { aa = true } = {}) {
   s.add(rim, rim.target);
   const fill = new THREE.DirectionalLight("#cfe4ff", 0.55);
   s.add(fill, fill.target);
-  const [vv, at, ix, fn, K] = [
+  const K = await (await fetch(name + ".json")).json(),
+    cuerpo = K[0].cuerpo;
+  const [vv, at, ix, fn] = [
     await buf(name + ".v", Float32Array),
-    await buf("rest.a", Float32Array),
-    await buf("rest.t", Uint32Array),
-    await buf("rest.n", Float32Array),
-    await (await fetch(name + ".json")).json(),
+    await buf(cuerpo + ".a", Float32Array),
+    await buf(cuerpo + ".t", Uint32Array),
+    await buf(cuerpo + ".n", Float32Array),
   ];
   const n = at.length / FLOATS,
     N = K.length,
@@ -99,6 +100,7 @@ export async function makeStudio(canvas, W, H, name, { aa = true } = {}) {
   const geo = skinGeometry(cur, at, ix),
     mat = skinMaterial(),
     body = new THREE.Mesh(geo, mat);
+  mat.userData.u.uRuedo.value = K[0].ruedo;
   body.castShadow = body.receiveShadow = true;
   body.frustumCulled = false;
   s.add(body);
