@@ -8,17 +8,16 @@ const { server, url } = await serve();
 const navegador = await chromium.launch({
   args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
-await Promise.all(
-  process.argv.slice(2).map(async (n) => {
-    const page = await navegador.newPage();
-    await page.goto(`${url}/choque.html?n=${n}`);
-    await page.waitForFunction(() => window.peor, null, { timeout: 120_000 });
-    const lineas = (await page.evaluate(() => window.peor)).map(
-      ({ d, p, tipo, medidas, donde }) =>
-        `  ${String(Math.round(d * 1000)).padStart(3)} mm · ${tipo} ${medidas.join(" × ")} m · p=${p} en ${donde.join(", ")}`,
+for (const n of process.argv.slice(2)) {
+  const page = await navegador.newPage();
+  await page.goto(`${url}/choque.html?n=${n}`);
+  await page.waitForFunction(() => window.peor, null, { timeout: 120_000 });
+  console.log(n);
+  for (const { d, p, tipo, medidas, donde } of await page.evaluate(() => window.peor))
+    console.log(
+      `  ${String(Math.round(d * 1000)).padStart(3)} mm · ${tipo} ${medidas.join(" × ")} m · p=${p} en ${donde.join(", ")}`,
     );
-    console.log([n, ...lineas].join("\n"));
-  }),
-);
+  await page.close();
+}
 await navegador.close();
 server.close();
