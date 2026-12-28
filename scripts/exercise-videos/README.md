@@ -44,6 +44,8 @@ Para revisar un cambio sin renderizar todo: `node hoja.mjs banca 1.5,4,8`.
    Los días de pierna van en `CORTO`, en `ex.py`: el short corto deja ver los muslos.
 2. Los textos, las cámaras y la cadencia en `web/guion.js`; las marcas en `web/marcas.js`.
 3. Lo que dice la voz en `guiones.json`, con el `id` del ejercicio en `src/data/exercises.json`.
+   Si el catálogo no lo tiene, va en `src/data/exercises-own.json` y su foto sale de la misma
+   escena: `node foto.mjs hiperlateral 0.75 72,8,4.45,0,0.74,-0.03`.
 4. `./hacer.sh <ejercicio>` y sumar el `id` a `src/lib/exerciseVideos.ts`.
 
 Las series y repeticiones van **escritas y dichas** en el video, y salen de

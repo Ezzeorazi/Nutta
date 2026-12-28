@@ -1365,4 +1365,63 @@ export const GEAR = {
   plancha() {
     return { g: colchoneta(0.8, 1.95, [0.12, 0.78]), up() {} };
   },
+  hiperlateral(K) {
+    const k = K[0],
+      n = k.sale,
+      t = k.sube,
+      s = k.planta,
+      punto = (v) => v[1] * n[1] + v[2] * n[2],
+      largo = (v) => v[1] * t[1] + v[2] * t[2],
+      // a: metros desde la plataforma hacia la cabeza; b: altura sobre la línea de los pies
+      en = (a, b, x = 0) => [
+        x,
+        s[1] + t[1] * a + n[1] * b,
+        s[2] + t[2] * a + n[2] * b,
+      ],
+      gira = Math.atan2(-t[1], t[2]),
+      pieza = (o) => ((o.rotation.x = gira), o),
+      ac = largo(k.apoyo) - largo(s), // la almohadilla, a la altura de la cadera
+      bc = k.cadera - punto(s),
+      bt = k.tobillos - punto(s) + 0.05,
+      viga = -0.27, // el caño largo, por debajo de las piernas
+      db = dumbbell(),
+      a = en(ac + 0.02, viga),
+      b = en(0.02, viga),
+      zf = a[2] + 0.13,
+      zb = b[2] - 0.02,
+      g = G(
+        db,
+        pieza(box(0.4, 0.13, 0.27, pad, en(ac - 0.035, bc - 0.065), 0.045)),
+        pieza(box(0.3, 0.02, 0.2, frameM, en(ac - 0.035, bc - 0.14))),
+        beam(en(ac - 0.035, viga), en(ac - 0.035, bc - 0.13), 0.06, 0.06, frameM),
+        beam(b, a, 0.07, 0.06, frameM),
+        // plataforma: las suelas apoyan de lleno, perpendicular a las piernas
+        pieza(box(0.56, 0.36, 0.022, dark, en(-0.012, -0.02, 0.01), 0.008)),
+        pieza(box(0.565, 0.012, 0.024, green, en(-0.012, 0.155, 0.01), 0.004)),
+        beam(en(-0.03, -0.18), en(-0.03, viga), 0.06, 0.05, frameM),
+        // rodillos que traban los tobillos, colgados de un brazo que sale por el costado
+        cyl(0.05, 0.46, pad, en(0.235, bt, -0.02), "x"),
+        cyl(0.051, 0.012, green, en(0.235, bt, 0.205), "x"),
+        cyl(0.014, 0.56, steel, en(0.235, bt, -0.07), "x"),
+        beam(en(0.235, bt, -0.33), en(0.235, viga, -0.33), 0.045, 0.045, frameM),
+        box(0.33, 0.05, 0.05, frameM, en(0.235, viga, -0.17)),
+        cyl(0.022, 0.09, green, en(0.33, viga), "x"),
+        // patas
+        beam([0, 0.03, zf], a, 0.065, 0.065, frameM),
+        beam([0, 0.03, zb], b, 0.065, 0.065, frameM),
+        box(0.075, 0.05, zf - zb, frameM, [0, 0.025, (zf + zb) / 2]),
+        box(0.56, 0.05, 0.075, frameM, [0, 0.025, zf]),
+        box(0.66, 0.05, 0.075, frameM, [0, 0.025, zb]),
+      );
+    return {
+      g,
+      up: (q) => {
+        db.position.set(...q.dbR[0]);
+        db.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 0, 1),
+          V3(q.dbR[1]).normalize(),
+        );
+      },
+    };
+  },
 };

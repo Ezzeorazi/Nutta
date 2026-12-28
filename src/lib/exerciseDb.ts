@@ -2,10 +2,13 @@
  * Base de ejercicios (dataset RepDB, adelgazado en src/data/exercises.json).
  *
  * Provee un matcher determinístico para "snapear" nombres libres (los que
- * escribe el usuario o extrae la IA) contra los 400 ejercicios canónicos,
+ * escribe el usuario o extrae la IA) contra los ejercicios canónicos,
  * más helpers de grupo muscular y MET. Es 100% código nuestro: el dataset
  * NUNCA entra al prompt de la IA (respeta la licencia RepDB, que prohíbe
  * su uso dentro de modelos generativos).
+ *
+ * Los que RepDB no trae se escriben en src/data/exercises-own.json y
+ * `build-exercises.mjs` los suma al final.
  *
  * Atribución obligatoria: "Exercise data by RepDB (repdb.co)".
  */

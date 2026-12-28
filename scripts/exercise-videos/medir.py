@@ -554,6 +554,36 @@ def sabado():
             round(1000 * H[:, 1].min()),
         )
 
+    for p in (0, 0.5, 1):
+        k, H = K("hiperlateral", p)
+        s, h, a = (medio(k, n) for n in ("sh", "hip", "ank"))
+        piel = ex.cuerpo("hiperlateral").H
+        b, x, y = H[: len(piel)], piel[:, 0], piel[:, 1]
+        n, t, o = (np.array(k[c]) for c in ("sale", "sube", "planta"))
+        # la suela de cada zapatilla contra la plataforma
+        lejos = [((H[len(piel) :] - o) @ t)[H[len(piel) :, 0] * g > 0].min() for g in (1, -1)]
+        # cuánto sobresale la almohadilla de la cadera: la cintura tiene que quedar libre
+        cintura = b[(x < -0.05) & (x > -0.22) & (y > 1.06) & (y < 1.12)]
+        can = np.abs((b - o) @ t - 0.235) < 0.05
+        print(
+            "hiperlateral p",
+            p,
+            "torso-piernas",
+            round(lado(s - h) - lado(h - a)),
+            "° | giro del torso",
+            round(90 - A(k["shL"] - k["shR"], [1, 0, 0])),
+            "° | brazo vs vertical",
+            round(A(k["shR"] - k["wrR"], [0, 1, 0])),
+            "° | suelas mm",
+            [round(1000 * v) for v in lejos],
+            "| cintura a la almohadilla mm",
+            round(1000 * ((cintura - k["apoyo"]) @ t).min() - 100),
+            "| canillas al rodillo mm",
+            [round(1000 * (k["tobillos"] - (b[can & (x * g > 0)] @ n).max())) for g in (1, -1)],
+            "| mancuerna al piso cm",
+            round(100 * (k["dbR"][0][1] - 0.054)),
+        )
+
 
 if __name__ == "__main__":
     for dia in sys.argv[1:] or ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado"):

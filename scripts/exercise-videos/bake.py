@@ -42,6 +42,14 @@ def support(n, R, H, eq):
         return dict(
             pecho=pc(H[tor] @ np.array(eq["panza"]), 98), muslo=pc(H[mus] @ [0, -np.cos(c), np.sin(c)], 97)
         )
+    if n == "hiperlateral":  # la almohadilla contra la cadera y el rodillo contra los tobillos
+        sale, sube = np.array(eq["sale"]), np.array(eq["sube"])
+        lar = (H - eq["apoyo"]) @ sube
+        cad = (y > 0.76) & (y < 0.98) & (R.H[:, 0] < -0.05) & (x < 0.24)
+        can = np.abs((H - eq["planta"]) @ sube - 0.235) < 0.05
+        return dict(
+            cadera=pc(H[cad & (np.abs(lar) < 0.10)] @ sale, 3), tobillos=pc(H[can] @ sale, 99.5)
+        )
     return {}
 
 

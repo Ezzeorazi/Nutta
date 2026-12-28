@@ -1,0 +1,43 @@
+<!doctype html>
+<body style="margin: 0">
+  <canvas id="c" style="display: block"></canvas>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./three/build/three.module.js",
+        "three/addons/": "./three/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    // Un cuadro suelto con el fondo claro de las fotos del catálogo (lo saca foto.mjs).
+    import { makeStudio } from "./studio.js";
+    import { VIDEOS } from "./guion.js";
+    const q = new URLSearchParams(location.search),
+      n = q.get("n"),
+      [az, el, d, x, y, z] = q.get("cam").split(",").map(Number),
+      S = await makeStudio(document.getElementById("c"), 1024, 1024, n),
+      { THREE } = S,
+      rad = Math.PI / 180,
+      o = new THREE.Vector3(x, y, z);
+    for (const m of S.s.children) if (m.material?.isShaderMaterial) m.visible = false; // cielo y piso
+    S.s.background = new THREE.Color("#dcf2fc");
+    S.s.environmentIntensity = 0.45;
+    S.r.toneMappingExposure = 0.8;
+    S.s.traverse((m) => m.material?.isShadowMaterial && (m.material.opacity = 0.22));
+    S.cam.fov = 26;
+    S.cam.position.set(
+      x + Math.sin(az * rad) * Math.cos(el * rad) * d,
+      y + Math.sin(el * rad) * d,
+      z + Math.cos(az * rad) * Math.cos(el * rad) * d,
+    );
+    S.cam.lookAt(o);
+    S.cam.updateProjectionMatrix();
+    S.light(o, az * rad * 0.55);
+    const k = S.pose(Number(q.get("p")));
+    S.u.uLado.value = k.lado ?? 0;
+    for (const [m, v] of Object.entries(VIDEOS[n].m)) S.u[m].value = v;
+    S.render();
+    window.lista = true;
+  </script>
+</body>

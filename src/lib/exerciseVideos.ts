@@ -52,7 +52,8 @@ const WITH_VIDEO = new Set([
   "step-ups",
   "seated-leg-curl",
   "hack-squat-calf-raise",
-  "side-plank",
+  "dumbbell-side-hyperextension",
+  "side-plank", // ya no está en el plan: reemplazo sin banco ni mancuerna
 ]);
 
 export type ExerciseVideo = { src: string; poster: string };

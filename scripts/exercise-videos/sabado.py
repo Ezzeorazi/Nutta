@@ -199,4 +199,61 @@ def plancha(R, p):
     return P, eq, dict(abs=0.3 + 0.4 * p)
 
 
-ALL = dict(puente=puente, stepup=stepup, curlsentado=curlsentado, talonhack=talonhack, plancha=plancha)
+# ---------- 6. Hiperextensión lateral con mancuerna, en el banco a 45° ----------
+def hiperlateral(R, p):
+    # De costado sobre el lado derecho, mirando a +x y con la cabeza hacia +z. p=0 es arriba, en
+    # línea; p=1, abajo del todo. Trabaja el lado izquierdo, que es el que mira al techo.
+    acostado = np.array([[0, 0, 1], [1, 0, 0], [0, 1, 0]], float)
+    banco = RX(-45) @ acostado
+    n, t = banco @ V(1, 0, 0), banco @ V(0, 1, 0)  # hacia arriba del banco, y de los pies a la cabeza
+    P = Pose(R)
+    h = lambda b: R.head[R.ix[b]]
+    pelvis = (h("upperleg01.L") + h("upperleg01.R")) / 2
+    apoyo = V(-0.165, 0.90, 0)  # el costado de la cadera, que es lo que va en la almohadilla
+    planta = V(0, 0.240, -0.66)  # sobre la plataforma, entre los dos pies
+    pies = planta + 0.077 * t
+    # la cadera gira apenas sobre la almohadilla; el resto lo dobla la columna, repartido
+    gira, costado = lerp(0, 3, p), lerp(0, 36, p)
+    P.root = RX(gira) @ banco
+    for k, w in dict(spine05=0.22, spine04=0.24, spine03=0.22, spine02=0.18, spine01=0.14).items():
+        P.loc[k] = RZ(costado * w)
+    fijo = pies + 0.905 * t + banco @ (apoyo - pelvis)
+    llevar_caderas(P, fijo - P.root @ (apoyo - pelvis))
+    # los pies van uno adelante del otro, para que el cuerpo no gire; cruzados así, las dos
+    # canillas quedan a la misma altura y el rodillo traba las dos
+    P.leg(Rr, pies + V(0.10, 0, 0) + 0.040 * n, V(1, 0, 0), banco @ RY(-6))
+    P.leg(L, pies + V(-0.14, 0, 0) - 0.040 * n, V(1, 0, 0), banco @ RY(6))
+    # el brazo de abajo cuelga a plomo con la mancuerna; no tira nunca
+    grip = brazo(R, P, Rr, V(0.05, -1, 0.02), V(0.09, -1, 0.05), V(1, 0, 0), punta=V(0.03, -1, 0.03))
+    # la mano de arriba queda en la cintura, pegada a la cadera
+    P.loc["clavicle.L"] = RZ(-8 * p)  # el hombro acompaña, o el codo terminaba estirado
+    P.solve()
+    P.arm(
+        L,
+        P.at("root") + P.root @ (V(0.150, lerp(1.075, 1.095, p), 0.020) - h("root")),
+        P.root @ V(0.25, 1, 0.35),
+        P.root @ V(-0.22, -0.40, 0.9),
+        P.root @ V(1, 0, -0.45),
+        off=(0.60, 0.034),
+    )
+    P.fist(L, curl=(14, 20, 12), thumb=(4, 6, 6))
+    P.solve()
+    eq = dict(
+        dbR=[grip.tolist(), [1, 0, 0]],
+        planta=planta.tolist(),
+        sale=n.tolist(),
+        sube=t.tolist(),
+        apoyo=fijo.tolist(),
+        lado=1,
+    )
+    return P, eq, dict(abs=0.25)
+
+
+ALL = dict(
+    puente=puente,
+    stepup=stepup,
+    curlsentado=curlsentado,
+    talonhack=talonhack,
+    plancha=plancha,
+    hiperlateral=hiperlateral,
+)

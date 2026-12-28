@@ -1807,4 +1807,55 @@ export const VIDEOS = {
       ],
     },
   },
+  hiperlateral: {
+    titulo: "Hiperextensión lateral",
+    musculos: "OBLICUOS · CUADRADO LUMBAR",
+    m: { uObl: 1, uAbs: 0.25, uLum: 0.7 },
+    ini: 0,
+    s1: {
+      h: "Cadera en la almohadilla",
+      d: "La cintura queda libre; un pie adelante del otro",
+      cam: [
+        [62, 8, 6.4, [0, 0.82, -0.02]],
+        [72, 7, 6.2, [0, 0.82, -0.02]],
+      ],
+      p: [0, 0],
+      marcas: "hiperlateral1",
+    },
+    s2: {
+      h: "Bajá de costado, sin girar",
+      d: "Hasta sentir que estira la cintura de arriba",
+      cam: [
+        [84, 5, 6.6, [0, 0.8, 0.04]],
+        [92, 5, 6.5, [0, 0.8, 0.04]],
+      ],
+      p: [0, 1],
+      marcas: "hiperlateral2",
+    },
+    s3: {
+      fases: [
+        ["b", "Bajá", "lento, sin dejarte caer", 3],
+        ["c", "Estirá", "un segundo abajo, sin rebotar", 1],
+        ["a", "Subí", "hasta quedar en línea, no más", 1],
+      ],
+      cam: [
+        [74, 8, 6.4, [0, 0.82, 0.02]],
+        [58, 10, 6.3, [0, 0.82, 0.02]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "12-15",
+      serl: "series × repeticiones por lado",
+      datos: [
+        ["Descanso", "60 s"],
+        ["Peso", "arrancá liviano"],
+        ["Tempo", "3-1-1"],
+      ],
+      cam: [
+        [60, 9, 6.9, [0, 0.72, 0]],
+        [76, 9, 6.9, [0, 0.72, 0]],
+      ],
+    },
+  },
 };

@@ -379,5 +379,16 @@
         "Tres series, de treinta a cuarenta y cinco segundos por lado."
       ]
     ]
+  },
+  "hiperlateral": {
+    "id": "dumbbell-side-hyperextension",
+    "voz": [
+      ["s1", "Apoyá la cadera, no la cintura."],
+      ["s2", "Bajá de costado, sin girar el torso."],
+      ["b", "Bajá en tres, sin dejarte caer."],
+      ["c", "Estirá."],
+      ["a", "Subí."],
+      ["s4", "Tres series de doce a quince por lado. Arrancá liviano."]
+    ]
   }
 }

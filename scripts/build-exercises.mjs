@@ -7,7 +7,7 @@
 // ni API; atribución obligatoria "Exercise data by RepDB (repdb.co)".
 // El JSON generado se usa SOLO dentro de la app (no se expone crudo).
 
-import { writeFile, mkdir, access } from "node:fs/promises";
+import { writeFile, readFile, mkdir, access } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -31,6 +31,10 @@ const NAMES_FILE = join(OUT_DIR, "exercise-names.json");
 const GROUPS_FILE = join(OUT_DIR, "exercise-groups.json");
 // Mapa grupo → ejercicios priorizados (para sugerir en la rutina del Gym).
 const BYGROUP_FILE = join(OUT_DIR, "exercise-by-group.json");
+// Ejercicios nuestros, que RepDB no trae: se escriben a mano y se suman al final
+// en cada corrida, así regenerar el catálogo no se los lleva puestos. La foto
+// también es propia y va en public/exercises/<id>.webp.
+const OWN_FILE = join(OUT_DIR, "exercises-own.json");
 
 // body_part del dataset → grupo de la app (más limpio que el primer músculo).
 const BODYPART_TO_GROUP = {
@@ -263,6 +267,16 @@ async function main() {
   console.log(
     `OK: ${img.ok}/${img.total} imágenes en public/exercises (${img.fail} fallidas)`,
   );
+
+  for (const ex of JSON.parse(await readFile(OWN_FILE, "utf8"))) {
+    if (slimById.has(ex.id)) {
+      console.warn(`RepDB ya trae ${ex.id}: sacalo de ${OWN_FILE}`);
+      continue;
+    }
+    const fileName = `${ex.id}.webp`;
+    const image = (await fileExists(join(IMG_DIR, fileName))) ? fileName : null;
+    slimmed.push({ ...slim(ex), image });
+  }
 
   const out = {
     source: "RepDB (repdb.co)",

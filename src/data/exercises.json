@@ -2,7 +2,7 @@
   "source": "RepDB (repdb.co)",
   "attribution": "Exercise data by RepDB (repdb.co)",
   "schema_version": 3,
-  "count": 400,
+  "count": 401,
   "exercises": [
     {
       "id": "ab-wheel-rollout",
@@ -7811,6 +7811,26 @@
         "anterior_deltoid"
       ],
       "image": "wrist-roller.webp"
+    },
+    {
+      "id": "dumbbell-side-hyperextension",
+      "name_es": "Hiperextensión Lateral con Mancuerna",
+      "name_en": "Dumbbell Side Hyperextension",
+      "category": "strength",
+      "met": 5,
+      "equipment": "dumbbell",
+      "body_part": "core",
+      "mechanic": "isolation",
+      "is_bodyweight": false,
+      "primary_muscles": [
+        "obliques"
+      ],
+      "secondary_muscles": [
+        "quadratus_lumborum",
+        "erector_spinae",
+        "gluteus_medius"
+      ],
+      "image": "dumbbell-side-hyperextension.webp"
     }
   ]
 }

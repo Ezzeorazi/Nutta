@@ -1073,4 +1073,31 @@ export const MARCAS = {
       tag(p(h), "En línea", V, w, { dx: 90, dy: -230 })
     );
   },
+  hiperlateral1({ k, w, proj: p }) {
+    const a = add(k.apoyo, [0.17, 0, 0]);
+    return (
+      dot(p, a, V, w, 17) +
+      tag(p(a), "Cadera", V, w, { dx: 60, dy: 190 }) +
+      ln(p, k.ankL, k.ankR, W, w, "2 18", 7) +
+      dot(p, k.ankL, W, w) +
+      dot(p, k.ankR, W, w) +
+      tag(p(k.ankR), "Un pie adelante", W, w, { dx: -40, dy: 210 })
+    );
+  },
+  hiperlateral2({ k, w, proj: p }) {
+    const h = mid(k.hipL, k.hipR),
+      s = mid(k.shL, k.shR),
+      l = len(sub(s, h)),
+      linea = add(h, k.sube, l + 0.22), // hasta donde sube: en línea con las piernas
+      cuello = add(h, sub(s, h), (l + 0.22) / l),
+      cintura = add(mid(k.hipL, k.shL), k.sale, 0.03);
+    return (
+      ln(p, h, linea, W, w, "2 18", 7) +
+      ln(p, h, cuello, V, w, "", 11) +
+      dot(p, h, V, w, 16) +
+      flecha(p, add(linea, k.sube, -0.03), add(cuello, k.sale, 0.05), V, w) +
+      dot(p, cintura, W, w) +
+      tag(p(cintura), "Estira", W, w, { dx: 210, dy: -150 })
+    );
+  },
 };

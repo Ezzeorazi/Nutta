@@ -180,7 +180,9 @@ export const WEEKLY_PLAN: PlanDay[] = [
       { name: "Abducción de Cadera en Máquina", sets: "2 × 15-20", weight: "superserie con aducción" },
       { name: "Aducción de cadera", sets: "2 × 15-20", weight: "en máquina" },
       { name: "Elevación de Talones en Máquina Hack Squat", sets: "3 × 10-12" },
-      { name: "Plancha Lateral", sets: "3 × 30-45 s por lado" },
+      // En lugar de la plancha lateral: el oblicuo trabaja con recorrido y con kilos, que se
+      // pueden ir subiendo, en vez de aguantar quieto.
+      { name: "Hiperextensión Lateral con Mancuerna", sets: "3 × 12-15", weight: "por lado, a 45°" },
     ],
     cardio: "15-20 min caminata inclinada o bici",
   },
