@@ -1,9 +1,9 @@
 """Todos los ejercicios, de los archivos de cada día: ALL[nombre](rig, p) → pose, datos y músculos."""
 
-import lunes, martes, miercoles, rig
+import jueves, lunes, martes, miercoles, rig
 from comun import key
 
-ALL = {**lunes.ALL, **martes.ALL, **miercoles.ALL}
+ALL = {**lunes.ALL, **martes.ALL, **miercoles.ALL, **jueves.ALL}
 
 # En los días de pierna el short va corto: el de siempre tapa justo lo que hay que mostrar.
 CORTO = {*miercoles.ALL}

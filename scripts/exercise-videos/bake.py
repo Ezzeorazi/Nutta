@@ -11,7 +11,7 @@ def support(n, R, H, eq):
     tor = (y > 1.12) & (y < 1.5) & (x < 0.13)
     se = (y > 0.80) & (y < 1.02) & (x < 0.2)
     pc = lambda v, q: float(np.percentile(v, q))
-    if n == "banca":
+    if n in ("banca", "frances"):
         return dict(backY=pc(H[tor, 1], 1.5))
     if n == "maquina":
         return dict(backZ=pc(H[tor, 2], 2), seatY=pc(H[se, 1], 3))
@@ -21,7 +21,7 @@ def support(n, R, H, eq):
         return dict(backZ=pc(H[tor, 2], 2))
     if n == "hack":  # distancia del hombro a la espalda, perpendicular al respaldo
         return dict(espalda=pc((H[tor] - eq["hombro"]) @ np.array(eq["sale"]), 2))
-    if n in ("aduccion", "abduccion"):
+    if n in ("aduccion", "abduccion", "inclinado", "arnold"):
         se = se & (R.H[:, 2] < 0.02)
         return dict(seatY=pc(H[se, 1], 3), espalda=pc(H[tor] @ np.array(eq["sale"]), 2))
     if n == "curlpierna":

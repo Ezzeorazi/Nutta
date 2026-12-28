@@ -131,17 +131,140 @@ function dumbbell() {
   }
   return g;
 }
+const bancoPlano = (y, ancho) => [
+  box(0.3, 0.075, 1.22, pad, [0, y - 0.0375, -0.36], 0.03),
+  box(0.075, 0.06, 1.05, frameM, [0, y - 0.11, -0.36]),
+  beam([0, 0.03, 0.12], [0, y - 0.1, 0.12], 0.07, 0.07, frameM),
+  beam([0, 0.03, -0.86], [0, y - 0.1, -0.86], 0.07, 0.07, frameM),
+  box(0.46, 0.05, 0.07, frameM, [0, 0.025, 0.12]),
+  box(ancho, 0.05, 0.08, frameM, [0, 0.025, -0.86]),
+];
+/** Banco regulable: el respaldo pasa por la espalda medida en la piel, con el ángulo de `sale`. */
+function bancoRegulable(k) {
+  const n = k.sale,
+    t = [0, n[2], -n[1]], // de la cadera a la cabeza
+    en = (a, b) => [0, t[1] * a + n[1] * b, t[2] * a + n[2] * b],
+    base = k.hip[1] * t[1] + k.hip[2] * t[2],
+    y = k.seatY,
+    resp = box(0.3, 0.8, 0.07, pad, en(base + 0.4, k.espalda - 0.036), 0.03),
+    zb = Math.min(-0.5, en(base + 0.78, k.espalda - 0.1)[2]);
+  resp.rotation.x = Math.atan2(t[2], t[1]);
+  return G(
+    resp,
+    box(0.32, 0.07, 0.36, pad, [0, y - 0.036, 0.13], 0.03),
+    box(0.06, 0.05, 0.36, frameM, [0, y - 0.095, 0.1]),
+    beam([0, 0.03, 0.2], [0, y - 0.09, 0.12], 0.07, 0.07, frameM),
+    beam(
+      en(base + 0.04, k.espalda - 0.09),
+      en(base + 0.74, k.espalda - 0.09),
+      0.07,
+      0.045,
+      frameM,
+    ),
+    beam(
+      [0, 0.04, zb + 0.1],
+      en(base + 0.5, k.espalda - 0.1),
+      0.05,
+      0.05,
+      frameM,
+    ),
+    cyl(0.026, 0.1, green, en(base + 0.5, k.espalda - 0.1), "x"),
+    box(0.075, 0.05, 0.25 - zb, frameM, [0, 0.03, (0.25 + zb) / 2]),
+    box(0.38, 0.05, 0.075, frameM, [0, 0.025, 0.22]),
+    box(0.5, 0.05, 0.075, frameM, [0, 0.025, zb]),
+  );
+}
+/** Cilindro que se estira entre dos puntos: `poner(a, b)` en cada cuadro. */
+function tensor(r, m) {
+  const o = mesh(new THREE.CylinderGeometry(r, r, 1, 12), m),
+    arriba = new THREE.Vector3(0, 1, 0);
+  o.poner = (a, b) => {
+    const A = V3(a),
+      d = V3(b).sub(A),
+      l = d.length();
+    o.position.copy(A).addScaledVector(d, 0.5);
+    o.scale.y = l;
+    o.quaternion.setFromUnitVectors(arriba, d.divideScalar(l));
+  };
+  return o;
+}
+/**
+ * Torre de polea. La rueda queda en `polea`, mirando hacia `giro` (radianes sobre
+ * el eje vertical), y `tirar(m)` levanta las pesas lo que se estiró el cable.
+ */
+function torre(polea, giro, alto = 2.2) {
+  const y = polea[1],
+    pesas = new THREE.Group(),
+    cae = tensor(0.0055, frameM),
+    g = G(
+      box(0.075, alto, 0.075, frameM, [0, alto / 2, -0.1]),
+      box(0.09, 0.06, 0.36, frameM, [0, alto, -0.22]),
+      box(0.42, 0.05, 0.08, frameM, [0, 0.025, -0.1]),
+      box(0.42, 0.05, 0.08, frameM, [0, 0.025, -0.36]),
+      box(0.08, 0.05, 0.3, frameM, [0, 0.025, -0.23]),
+      cyl(0.009, alto - 0.05, frameM, [-0.1, alto / 2, -0.3]),
+      cyl(0.009, alto - 0.05, frameM, [0.1, alto / 2, -0.3]),
+      box(0.26, 0.05, 0.1, frameM, [0, alto - 0.03, -0.3]),
+      // el carro que sube y baja, con la rueda
+      box(0.105, 0.17, 0.105, dark, [0, y, -0.1], 0.02),
+      box(0.012, 0.075, 0.1, steel, [0.022, y, -0.015], 0.004),
+      box(0.012, 0.075, 0.1, steel, [-0.022, y, -0.015], 0.004),
+      cyl(0.046, 0.02, rubber, [0, y, 0], "x"),
+      cyl(0.014, 0.062, green, [0, y, 0], "x"),
+      cyl(0.013, 0.05, green, [0.075, y, -0.1], "x"),
+      pesas,
+      cae,
+    );
+  for (let i = 0; i < 12; i++) {
+    const p = box(
+      0.28,
+      0.036,
+      0.1,
+      i == 7 ? green : dark,
+      [0, 0.1 + i * 0.041, -0.3],
+      0.005,
+    );
+    (i < 7 ? g : pesas).add(p);
+  }
+  g.position.set(polea[0], 0, polea[2]);
+  g.rotation.y = giro;
+  return {
+    g,
+    tirar(m) {
+      pesas.position.y = 0.004 + m / 2;
+      cae.poner([0, 0.57 + m / 2, -0.3], [0, alto - 0.05, -0.3]);
+    },
+  };
+}
+const dist = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
+/** Manija de polea: el agarre, las dos correas y el cable hasta la rueda. */
+function manija(polea) {
+  const ag = tensor(0.0155, rubber),
+    [t1, t2, c1, c2] = [0, 1, 2, 3].map((i) =>
+      i < 2 ? tensor(0.019, green) : tensor(0.0065, dark),
+    ),
+    cable = tensor(0.0055, steel),
+    aro = tensor(0.012, steel);
+  return {
+    g: G(ag, t1, t2, c1, c2, cable, aro),
+    up([m, eje]) {
+      const en = (l) => m.map((v, i) => v + eje[i] * l),
+        l = dist(m, polea),
+        hacia = (d) => m.map((v, i) => v + ((polea[i] - v) * d) / l);
+      ag.poner(en(-0.066), en(0.066));
+      t1.poner(en(0.062), en(0.074));
+      t2.poner(en(-0.074), en(-0.062));
+      c1.poner(en(0.068), hacia(0.145));
+      c2.poner(en(-0.068), hacia(0.145));
+      aro.poner(hacia(0.135), hacia(0.19));
+      cable.poner(hacia(0.18), hacia(l - 0.045));
+      return l;
+    },
+  };
+}
 export const GEAR = {
   banca(K) {
-    const y = K[0].backY,
-      g = G(
-        box(0.3, 0.075, 1.22, pad, [0, y - 0.0375, -0.36], 0.03),
-        box(0.075, 0.06, 1.05, frameM, [0, y - 0.11, -0.36]),
-        beam([0, 0.03, 0.12], [0, y - 0.1, 0.12], 0.07, 0.07, frameM),
-        beam([0, 0.03, -0.86], [0, y - 0.1, -0.86], 0.07, 0.07, frameM),
-        box(0.46, 0.05, 0.07, frameM, [0, 0.025, 0.12]),
-        box(1.12, 0.05, 0.08, frameM, [0, 0.025, -0.86]),
-      );
+    const g = G(...bancoPlano(K[0].backY, 1.12));
     const sx = 0.52,
       zr = K[0].bar[2] - 0.21;
     for (const s of [-1, 1]) {
@@ -848,6 +971,127 @@ export const GEAR = {
         );
         eje.position.set(...m);
         for (const p of d) p.position.set(p.userData.x, m[1], m[2]);
+      },
+    };
+  },
+  inclinado(K) {
+    const m = GEAR.lateral(K);
+    return { g: G(bancoRegulable(K[0]), m.g), up: m.up };
+  },
+  arnold(K) {
+    return GEAR.inclinado(K);
+  },
+  aperturas(K) {
+    const lados = [1, -1].map((s) => {
+        const [x, y, z] = K[0].polea,
+          polea = [s * x, y, z];
+        return {
+          c: s > 0 ? "manL" : "manR",
+          t: torre(polea, (-s * Math.PI) / 2),
+          m: manija(polea),
+          l0: dist(K[0][s > 0 ? "manL" : "manR"][0], polea),
+        };
+      }),
+      g = G(...lados.flatMap(({ t, m }) => [t.g, m.g]));
+    return {
+      g,
+      up: (k) => {
+        for (const { c, t, m, l0 } of lados)
+          t.tirar(0.05 + Math.max(0, m.up(k[c]) - l0));
+      },
+    };
+  },
+  latpolea(K) {
+    const polea = K[0].polea,
+      t = torre(polea, -Math.PI / 2),
+      m = manija(polea),
+      h = [0.55, 1.16, 0.2],
+      l0 = dist(K[0].man[0], polea);
+    const g = G(
+      t.g,
+      m.g,
+      cyl(0.016, 0.22, rubber, h),
+      ...[-1, 1].map((s) =>
+        beam(
+          [h[0], h[1] + s * 0.115, h[2]],
+          [0.72, h[1] + s * 0.115, 0.25],
+          0.03,
+          0.03,
+          frameM,
+        ),
+      ),
+    );
+    return { g, up: (k) => t.tirar(0.05 + Math.max(0, m.up(k.man) - l0)) };
+  },
+  frances(K) {
+    // Barra Z: donde van las manos (x = 15 cm) quiebra 24°, igual que en jueves.py
+    const medio = [
+        [0, -0.004],
+        [0.05, -0.003],
+        [0.104, 0.0205],
+        [0.15, 0],
+        [0.196, -0.0205],
+        [0.25, 0.003],
+        [0.3, 0],
+        [0.36, 0],
+      ],
+      eje = new THREE.CatmullRomCurve3(
+        [
+          ...medio
+            .slice(1)
+            .reverse()
+            .map(([x, u]) => [-x, u]),
+          ...medio,
+        ].map(([x, u]) => new THREE.Vector3(x, 0, -u)),
+      ),
+      b = G(mesh(new THREE.TubeGeometry(eje, 160, 0.0135, 16), steel));
+    for (const s of [-1, 1]) {
+      const d = plate(0.13, 0.036, dark);
+      d.position.x = s * 0.4;
+      b.add(
+        d,
+        cyl(0.028, 0.02, steel, [s * 0.365, 0, 0], "x"),
+        cyl(0.0235, 0.18, steel, [s * 0.45, 0, 0], "x"),
+        cyl(0.034, 0.028, green, [s * 0.438, 0, 0], "x"),
+      );
+    }
+    return {
+      g: G(...bancoPlano(K[0].backY, 0.46), b),
+      up: (k) => {
+        b.position.set(...k.bar);
+        b.rotation.x = -k.giro;
+      },
+    };
+  },
+  jalontri(K) {
+    const polea = K[0].polea,
+      t = torre(polea, Math.PI),
+      cable = tensor(0.0055, steel),
+      aro = tensor(0.013, steel),
+      topes = [tensor(0.024, green), tensor(0.024, green)],
+      soga = G(),
+      l0 = dist(K[0].nudo, polea);
+    return {
+      g: G(t.g, cable, aro, soga, ...topes),
+      up: (k) => {
+        const l = dist(k.nudo, polea),
+          hacia = (d) => k.nudo.map((v, i) => v + ((polea[i] - v) * d) / l);
+        cable.poner(hacia(0.05), hacia(l - 0.045));
+        aro.poner(hacia(-0.012), hacia(0.06));
+        t.tirar(0.05 + Math.max(0, l0 - l, l - l0));
+        soga.children.forEach((c) => c.geometry.dispose());
+        soga.clear();
+        [k.manL, k.manR].forEach(([m, eje], i) => {
+          const en = (d) => m.map((v, j) => v + eje[j] * d);
+          // la cuerda pasa derecha por el puño y recién después dobla hacia el cable
+          const c = new THREE.CatmullRomCurve3(
+            [en(-0.09), en(-0.03), en(0.045), k.nudo].map(V3),
+            false,
+            "centripetal",
+          );
+          soga.add(mesh(new THREE.TubeGeometry(c, 40, 0.0125, 12), lightM));
+          topes[i].poner(en(-0.098), en(-0.07));
+        });
       },
     };
   },

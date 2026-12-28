@@ -197,5 +197,67 @@
       ["b", "Bajá en tres, hasta sentir que estira."],
       ["s4", "Tres series de doce a quince. La última, casi al fallo."]
     ]
+  },
+  "inclinado": {
+    "id": "incline-db-press",
+    "voz": [
+      ["s1", "Banco a treinta grados. Más parado trabaja el hombro."],
+      ["s2", "Bajá al costado del pecho, antebrazos verticales."],
+      ["b", "Bajá en tres, hasta sentir que estira."],
+      ["a", "¡Empujá!"],
+      ["s4", "Cuatro series de ocho a diez. Guardate una o dos en reserva."]
+    ]
+  },
+  "aperturas": {
+    "id": "cable-fly",
+    "voz": [
+      ["s1", "Un pie adelante, y poleas arriba del hombro."],
+      ["s2", "Cerrá como en un abrazo, con el codo fijo."],
+      ["a", "Cerrá."],
+      ["c", "Apretá."],
+      ["b", "Abrí en tres, hasta sentir que estira."],
+      ["s4", "Tres series de doce a quince. La última, casi al fallo."]
+    ]
+  },
+  "arnold": {
+    "id": "arnold-press",
+    "voz": [
+      ["s1", "Palmas hacia vos, y codos adelante."],
+      ["s2", "Girá mientras subís. Arriba, miran al frente."],
+      ["a", "Subí girando."],
+      ["b", "Bajá en tres, deshaciendo el giro."],
+      ["s4", "Tres series de ocho a diez. La última, casi al fallo."]
+    ]
+  },
+  "latpolea": {
+    "id": "cable-lateral-raise",
+    "voz": [
+      ["s1", "Polea abajo, y el cable cruza por delante del cuerpo."],
+      ["s2", "Subí hasta la altura del hombro, sin encogerlo."],
+      ["a", "Subí."],
+      ["b", "Bajá en tres, y dejá que el brazo cruce."],
+      ["s4", "Tres series de doce a quince, con cada brazo."]
+    ]
+  },
+  "frances": {
+    "id": "skull-crusher",
+    "voz": [
+      ["s1", "Brazos apenas hacia atrás. El codo no se mueve."],
+      ["s2", "Bajá la barra detrás de la cabeza. Ahí estira más."],
+      ["b", "Bajá en tres, doblando solo el codo."],
+      ["a", "¡Subí!"],
+      ["s4", "Tres series de ocho a diez. Guardate una o dos en reserva."]
+    ]
+  },
+  "jalontri": {
+    "id": "tricep-pushdown",
+    "voz": [
+      ["s1", "Codos pegados al cuerpo, y que no se muevan."],
+      ["s2", "Abajo, estirá del todo, y separá la cuerda."],
+      ["a", "¡Empujá!"],
+      ["c", "Apretá."],
+      ["b", "Volvé en tres, frenando el peso."],
+      ["s4", "Tres series de diez a doce. La última, casi al fallo."]
+    ]
   }
 }

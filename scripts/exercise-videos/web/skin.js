@@ -22,7 +22,9 @@ export function skinMaterial() {
     uAbd: { value: 0 },
     uGas: { value: 0 },
     uSol: { value: 0 },
-    // de -1 a 1: 0 enciende las dos piernas; 1, solo la izquierda; -1, solo la derecha
+    // de 0 a 1: cuánto se apaga la mitad de abajo del pecho, para el banco inclinado
+    uAlto: { value: 0 },
+    // de -1 a 1: 0 enciende los dos lados; 1, solo el izquierdo; -1, solo el derecho
     uLado: { value: 0 },
     // altura del ruedo del short, la misma que usó rig.py
     uRuedo: { value: 0.7 },
@@ -57,16 +59,16 @@ export function skinMaterial() {
       .replace(
         "#include <common>",
         `#include <common>
-      varying vec4 vA;varying vec4 vB;varying vec4 vC;varying vec4 vD;varying vec4 vE;varying vec4 vF;uniform float uPec,uDant,uDlat,uTri,uAbs,uObl,uDpos,uLat,uTra,uBic,uLum,uQua,uHam,uGlu,uAdd,uAbd,uGas,uSol,uLado,uRuedo,uPulse;uniform vec3 uHot,uWarm;float gAct;`,
+      varying vec4 vA;varying vec4 vB;varying vec4 vC;varying vec4 vD;varying vec4 vE;varying vec4 vF;uniform float uPec,uDant,uDlat,uTri,uAbs,uObl,uDpos,uLat,uTra,uBic,uLum,uQua,uHam,uGlu,uAdd,uAbd,uGas,uSol,uAlto,uLado,uRuedo,uPulse;uniform vec3 uHot,uWarm;float gAct;`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
       float hy=vC.w,aw=fwidth(hy)*.75;float shorts=step(.5,vB.z)*smoothstep(uRuedo+.0145-aw,uRuedo+.0145+aw,hy)*(1.-smoothstep(1.047-aw,1.047+aw,hy)),shoes=1.-smoothstep(.092-aw,.092+aw,hy),cav=vC.x;
-      float act=0.;act=max(act,vA.x*uPec);act=max(act,vA.y*uDant);act=max(act,vA.z*uDlat);act=max(act,vA.w*uTri);act=max(act,vB.x*uAbs);act=max(act,vB.y*uObl);act=max(act,vC.z*uDpos);act=max(act,vD.x*uLat);act=max(act,vD.y*uTra);act=max(act,vD.z*uBic);act=max(act,vD.w*uLum);
-      act*=(1.-shorts);
+      float act=0.;act=max(act,vA.x*uPec*(1.-uAlto*.72*(1.-smoothstep(1.365,1.445,hy))));act=max(act,vA.y*uDant);act=max(act,vA.z*uDlat);act=max(act,vA.w*uTri);act=max(act,vB.x*uAbs);act=max(act,vB.y*uObl);act=max(act,vC.z*uDpos);act=max(act,vD.x*uLat);act=max(act,vD.y*uTra);act=max(act,vD.z*uBic);act=max(act,vD.w*uLum);
+      float lado=clamp(1.+vF.w*uLado,0.,1.);act*=(1.-shorts)*lado;
       float pie=0.;pie=max(pie,vE.x*uQua);pie=max(pie,vE.y*uHam);pie=max(pie,vE.z*uGlu);pie=max(pie,vE.w*uAdd);pie=max(pie,vF.x*uAbd);pie=max(pie,vF.y*uGas);pie=max(pie,vF.z*uSol);
-      pie*=clamp(1.+vF.w*uLado,0.,1.);act=max(act,pie);
+      pie*=lado;act=max(act,pie);
       float fw=fwidth(vC.y)*6.2832*1.2;float fib=(.5+.5*sin(vC.y*6.2832))*(1.-smoothstep(.6,2.6,fw));
       float mus=clamp(vA.x+vA.y+vA.z+vA.w+vB.x+vB.y*.6+vC.z+vD.x+vD.y+vD.z+vE.x+vE.y+vF.y,0.,1.);
       vec3 skin=diffuseColor.rgb*(1.-.42*cav)*(1.-.05*mus*(1.-fib));

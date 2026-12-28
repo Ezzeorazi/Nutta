@@ -10,6 +10,8 @@ def K(n, p):
     P, eq, fl = ex.ALL[n](R, p)
     H = R.malla(P, {k: v for k, v in fl.items() if k in R.bulge})
     eq.update(bake.support(n, R, H, eq))
+    c = R.ix["head"]
+    eq["menton"] = P.G[c] @ (np.array([0, 1.63, 0.125]) - R.head[c]) + P.at("head")
     return {k: np.array(v) if isinstance(v, list) else v for k, v in ex.key(P, **eq).items()}, H
 
 
@@ -257,6 +259,102 @@ def miercoles():
         )
 
 
+def jueves():
+    codo = lambda k, sd="L": round(A(k["el" + sd] - k["sh" + sd], k["wr" + sd] - k["el" + sd]))
+    for p in (0, 0.5, 1):
+        k, H = K("inclinado", p)
+        t, n = k["neck"] - k["hip"], np.array(k["sale"])
+        t = rig.nz(np.array([0, n[2], -n[1]]))  # a lo largo del respaldo, hacia la cabeza
+        u = k["elL"] - k["shL"]
+        print(
+            "inclinado p",
+            p,
+            "respaldo",
+            round(np.degrees(np.arcsin(t[1]))),
+            "° torso",
+            round(np.degrees(np.arcsin(rig.nz(k["neck"] - k["hip"])[1]))),
+            "° | antebrazo vs vertical",
+            round(A(k["wrL"] - k["elL"], [0, 1, 0])),
+            "° | codo-torso",
+            round(A(u - (u @ n) * n, -t)),
+            "° | entre mancuernas cm",
+            round(100 * (2 * k["dbL"][0][0] - 0.25 * abs(k["dbL"][1][0]))),
+        )
+    for p in (0, 0.3, 0.7, 1):
+        k, _ = K("aperturas", p)
+        print(
+            "aperturas p",
+            p,
+            "codo",
+            codo(k),
+            "° | mano detrás del hombro cm",
+            round(100 * (k["shL"][2] - k["manL"][0][2])),
+            "| entre manos cm",
+            round(200 * k["manL"][0][0]),
+            "| polea sobre el hombro cm",
+            round(100 * (k["polea"][1] - k["shL"][1])),
+        )
+    for p in (0, 0.3, 0.6, 1):
+        k, _ = K("arnold", p)
+        print(
+            "arnold p",
+            p,
+            "codo",
+            codo(k),
+            "° | mancuerna-mentón cm",
+            round(100 * (k["dbL"][0][1] - k["menton"][1])),
+            "| pulgar",
+            np.round(k["dbL"][1], 1),
+            "| antebrazo vs vertical",
+            round(A(k["wrL"] - k["elL"], [0, 1, 0])),
+            "°",
+        )
+    for p in (0, 0.5, 1):
+        k, H = K("latpolea", p)
+        print(
+            "latpolea p",
+            p,
+            "codo-hombro cm",
+            round(100 * (k["elR"][1] - k["shR"][1]), 1),
+            "| codo",
+            codo(k, "R"),
+            "° | mano pasa el centro cm",
+            round(100 * k["man"][0][0]),
+            "| luz cable-cuerpo mm",
+            luz(H, k["polea"], k["man"][0], 0.0055, H[:, 0] > k["man"][0][0] + 0.12),
+        )
+    for p in (0, 0.5, 0.8, 0.9, 1):
+        k, H = K("frances", p)
+        cabeza = H[(H[:, 2] < k["neck"][2] - 0.08) & (abs(H[:, 0]) < 0.09)]
+        print(
+            "frances p",
+            p,
+            "codo",
+            codo(k),
+            "° | codo y",
+            k["elL"].round(3),
+            "| barra-cabeza mm",
+            luz(cabeza, [-0.1, *k["bar"][1:]], [0.1, *k["bar"][1:]], 0.0135),
+            "| detrás de la coronilla cm",
+            round(100 * (cabeza[:, 2].min() - k["bar"][2]), 1),
+        )
+    for p in (0, 0.5, 1):
+        k, H = K("jalontri", p)
+        print(
+            "jalontri p",
+            p,
+            "codo",
+            codo(k),
+            "° | codo en",
+            k["elL"].round(3),
+            "| entre manos cm",
+            round(200 * k["manL"][0][0]),
+            "| torso vs vertical",
+            round(A(k["neck"] - k["hip"], [0, 1, 0])),
+            "°",
+        )
+
+
 if __name__ == "__main__":
-    for dia in sys.argv[1:] or ("lunes", "martes", "miercoles"):
+    for dia in sys.argv[1:] or ("lunes", "martes", "miercoles", "jueves"):
         globals()[dia]()

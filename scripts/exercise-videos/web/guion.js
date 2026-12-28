@@ -951,4 +951,304 @@ export const VIDEOS = {
       ],
     },
   },
+  inclinado: {
+    titulo: "Press inclinado con mancuernas",
+    musculos: "PECHO SUPERIOR · HOMBRO · TRÍCEPS",
+    m: { uPec: 1, uAlto: 1, uDant: 0.7, uTri: 0.6 },
+    ini: 0,
+    s1: {
+      h: "Banco a unos 30°",
+      d: "Más parado trabaja más el hombro que el pecho",
+      cam: [
+        [74, 8, 5.4, [0, 0.82, -0.14]],
+        [86, 6, 5.2, [0, 0.82, -0.14]],
+      ],
+      p: [0, 0],
+      marcas: "inclinado1",
+    },
+    s2: {
+      h: "Bajá al costado del pecho",
+      d: "Antebrazos verticales, codos a 45-60° del torso",
+      cam: [
+        [10, 24, 4.7, [0, 0.86, -0.12]],
+        [2, 26, 4.6, [0, 0.86, -0.12]],
+      ],
+      p: [0, 1],
+      marcas: "inclinado2",
+    },
+    s3: {
+      fases: [
+        ["b", "Bajá", "hasta sentir que estira", 3],
+        ["a", "Empujá", "sin chocar las mancuernas", 1],
+      ],
+      cam: [
+        [48, 14, 5.3, [0, 0.82, -0.1]],
+        [36, 16, 5.3, [0, 0.82, -0.1]],
+      ],
+    },
+    s4: {
+      series: "4",
+      reps: "8-10",
+      datos: [
+        ["Descanso", "2 min"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "3-1"],
+      ],
+      cam: [
+        [30, 18, 5.9, [0, 0.66, -0.08]],
+        [16, 20, 5.9, [0, 0.66, -0.08]],
+      ],
+    },
+  },
+  aperturas: {
+    titulo: "Aperturas con cable",
+    musculos: "PECHO",
+    m: { uPec: 1, uDant: 0.35 },
+    ini: 0,
+    s1: {
+      h: "Un pie adelante, pecho arriba",
+      d: "Poleas un poco más altas que los hombros",
+      cam: [
+        [16, 6, 9.0, [0, 1.12, 0.0]],
+        [6, 6, 8.8, [0, 1.12, 0.0]],
+      ],
+      p: [0, 0],
+      marcas: "aperturas1",
+    },
+    s2: {
+      h: "Cerrá como en un abrazo",
+      d: "El codo queda siempre igual, apenas doblado",
+      cam: [
+        [18, 34, 5.6, [0, 1.2, 0.14]],
+        [8, 38, 5.5, [0, 1.2, 0.14]],
+      ],
+      p: [0, 1],
+      marcas: "aperturas2",
+    },
+    s3: {
+      fases: [
+        ["a", "Cerrá", "hasta juntar las manos", 1],
+        ["c", "Apretá", "el pecho, un segundo", 1],
+        ["b", "Abrí", "hasta sentir que estira", 3],
+      ],
+      cam: [
+        [34, 10, 6.8, [0, 1.14, 0.04]],
+        [22, 12, 6.8, [0, 1.14, 0.04]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "12-15",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [16, 12, 7.4, [0, 0.92, 0.0]],
+        [4, 14, 7.4, [0, 0.92, 0.0]],
+      ],
+    },
+  },
+  arnold: {
+    titulo: "Press Arnold",
+    musculos: "HOMBRO · TRÍCEPS",
+    m: { uDant: 1, uDlat: 0.9, uTri: 0.6 },
+    ini: 0,
+    off: 40,
+    s1: {
+      h: "Palmas hacia vos",
+      d: "Mancuernas a la altura del mentón",
+      cam: [
+        [48, 6, 4.7, [0, 1.0, 0.06]],
+        [62, 5, 4.6, [0, 1.0, 0.06]],
+      ],
+      p: [0, 0],
+      marcas: "arnold1",
+    },
+    s2: {
+      h: "Girá mientras subís",
+      d: "Arriba, las palmas miran al frente",
+      cam: [
+        [24, 5, 5.8, [0, 1.3, 0.0]],
+        [12, 5, 5.7, [0, 1.3, 0.0]],
+      ],
+      p: [0, 1],
+      marcas: "arnold2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "girando las palmas", 2],
+        ["b", "Bajá", "deshacé el giro", 3],
+      ],
+      cam: [
+        [38, 7, 6.0, [0, 1.24, 0.0]],
+        [26, 8, 6.0, [0, 1.24, 0.0]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "8-10",
+      datos: [
+        ["Descanso", "90 s - 2 min"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "2-3"],
+      ],
+      cam: [
+        [22, 10, 6.9, [0, 1.04, 0.0]],
+        [8, 11, 6.9, [0, 1.04, 0.0]],
+      ],
+    },
+  },
+  latpolea: {
+    titulo: "Elevación lateral en polea",
+    musculos: "HOMBRO · CABEZA LATERAL",
+    m: { uDlat: 1, uDant: 0.35 },
+    ini: 0,
+    off: 30,
+    s1: {
+      h: "Polea abajo, cable por delante",
+      d: "Agarrate de la torre con la otra mano",
+      cam: [
+        [-14, 6, 6.4, [0.1, 1.02, 0.1]],
+        [-24, 6, 6.2, [0.1, 1.02, 0.1]],
+      ],
+      p: [0, 0],
+      marcas: "latpolea1",
+    },
+    s2: {
+      h: "Subí hasta la altura del hombro",
+      d: "Codo apenas doblado, hombro lejos de la oreja",
+      cam: [
+        [-14, 6, 6.6, [-0.12, 1.14, 0.1]],
+        [-6, 6, 6.4, [-0.12, 1.14, 0.1]],
+      ],
+      p: [0, 1],
+      marcas: "latpolea2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "sin balancear el cuerpo", 1],
+        ["b", "Bajá", "dejá que el brazo cruce", 3],
+      ],
+      cam: [
+        [-30, 9, 6.4, [-0.06, 1.12, 0.1]],
+        [-20, 9, 6.4, [-0.06, 1.12, 0.1]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "12-15",
+      serl: "series × repeticiones por brazo",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-3"],
+      ],
+      cam: [
+        [-22, 10, 7.0, [-0.04, 0.96, 0.1]],
+        [-10, 11, 7.0, [-0.04, 0.96, 0.1]],
+      ],
+    },
+  },
+  frances: {
+    titulo: "Skull crusher con barra Z",
+    musculos: "TRÍCEPS",
+    m: { uTri: 1 },
+    ini: 0,
+    s1: {
+      h: "Brazos apenas hacia atrás",
+      d: "El codo queda quieto: solo se mueve el antebrazo",
+      cam: [
+        [76, 8, 5.2, [0, 0.8, -0.46]],
+        [88, 6, 5.0, [0, 0.8, -0.46]],
+      ],
+      p: [0, 0],
+      marcas: "frances1",
+    },
+    s2: {
+      h: "Barra detrás de la cabeza",
+      d: "El tríceps se estira más que bajando a la frente",
+      cam: [
+        [58, 26, 4.8, [0, 0.72, -0.5]],
+        [50, 30, 4.7, [0, 0.72, -0.5]],
+      ],
+      p: [0, 1],
+      marcas: "frances2",
+    },
+    s3: {
+      fases: [
+        ["b", "Bajá", "solo se dobla el codo", 3],
+        ["a", "Subí", "sin abrir los codos", 1],
+      ],
+      cam: [
+        [66, 14, 5.4, [0, 0.76, -0.42]],
+        [54, 16, 5.4, [0, 0.76, -0.42]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "8-10",
+      datos: [
+        ["Descanso", "90 s"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "3-1"],
+      ],
+      cam: [
+        [44, 22, 5.8, [0, 0.58, -0.4]],
+        [30, 26, 5.8, [0, 0.58, -0.4]],
+      ],
+    },
+  },
+  jalontri: {
+    titulo: "Jalón de tríceps con cuerda",
+    musculos: "TRÍCEPS",
+    m: { uTri: 1 },
+    ini: 0,
+    off: 30,
+    s1: {
+      h: "Codos pegados al cuerpo",
+      d: "Torso apenas inclinado, hombros abajo",
+      cam: [
+        [84, 5, 5.4, [0, 1.16, 0.16]],
+        [96, 4, 5.2, [0, 1.16, 0.16]],
+      ],
+      p: [0, 0],
+      marcas: "jalontri1",
+    },
+    s2: {
+      h: "Abajo, separá la cuerda",
+      d: "Estirá el codo del todo sin mover el hombro",
+      cam: [
+        [54, 10, 5.0, [0, 1.06, 0.12]],
+        [46, 12, 4.9, [0, 1.06, 0.12]],
+      ],
+      p: [0, 1],
+      marcas: "jalontri2",
+    },
+    s3: {
+      fases: [
+        ["a", "Empujá", "hasta estirar el brazo", 1],
+        ["c", "Apretá", "el tríceps, un segundo", 1],
+        ["b", "Volvé", "sin despegar los codos", 3],
+      ],
+      cam: [
+        [112, 8, 5.8, [0, 1.12, 0.14]],
+        [124, 9, 5.8, [0, 1.12, 0.14]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "10-12",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [122, 10, 6.6, [0, 0.94, 0.12]],
+        [136, 11, 6.6, [0, 0.94, 0.12]],
+      ],
+    },
+  },
 };

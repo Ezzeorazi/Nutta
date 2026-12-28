@@ -639,4 +639,171 @@ export const MARCAS = {
       })
     );
   },
+  inclinado1({ k, w, proj: p }) {
+    const n = k.sale,
+      t = [0, n[2], -n[1]],
+      h = add(add([0.17, k.hip[1], k.hip[2]], n, -0.09), t, 0.03),
+      f = [0, 0, -1],
+      a = arc(p, h, f, t, 0.42, V, w);
+    return (
+      ln(p, h, add(h, f, 0.74), W, w, "2 18", 6) +
+      a.s +
+      ln(p, h, add(h, t, 0.74), V, w, "", 10) +
+      dot(p, h, V, w) +
+      dot(p, add(h, t, 0.74), V, w) +
+      tag(p(add(h, f, 0.6)), "30°", V, w, { dx: -10, dy: 90, lead: false })
+    );
+  },
+  inclinado2({ k, w, proj: p }) {
+    let s = "";
+    for (const [sh, el, m] of [
+      [k.shL, k.elL, k.dbL[0]],
+      [k.shR, k.elR, k.dbR[0]],
+    ])
+      s +=
+        ln(p, sh, el, W, w, "2 18", 6) +
+        ln(p, el, m, V, w, "", 11) +
+        dot(p, el, V, w) +
+        dot(p, m, V, w);
+    return s + tag(p(k.elR), "Antebrazo vertical", V, w, { dx: 90, dy: 150 });
+  },
+  aperturas1({ k, w, proj: p }) {
+    const [x, y, z] = k.polea,
+      h = k.shL[1];
+    return (
+      ln(p, [-1.12, h, k.shL[2]], [1.12, h, k.shL[2]], W, w, "2 18", 6) +
+      dot(p, [x, y, z], V, w, 17) +
+      dot(p, [-x, y, z], V, w, 17) +
+      tag(p([-x, y, z]), "Polea", V, w, { dx: 60, dy: -120 }) +
+      tag(p([0.5, h, k.shL[2]]), "Altura del hombro", W, w, {
+        dx: -70,
+        dy: 150,
+      })
+    );
+  },
+  aperturas2({ k, w, proj: p }) {
+    let s = "";
+    for (const [sh, el, m] of [
+      [k.shL, k.elL, k.manL[0]],
+      [k.shR, k.elR, k.manR[0]],
+    ])
+      s +=
+        ln(p, sh, el, V, w, "", 10) +
+        ln(p, el, m, V, w, "", 10) +
+        dot(p, sh, V, w, 11) +
+        dot(p, el, V, w);
+    return s + tag(p(k.elL), "Codo fijo", V, w, { dx: 120, dy: 150 });
+  },
+  arnold1({ k, w, proj: p }) {
+    let s = "";
+    for (const [m] of [k.dbL, k.dbR])
+      s += flecha(p, add(m, [0, 0.1, 0]), add(m, [0, 0.1, -0.16]), W, w);
+    return (
+      s +
+      ln(p, k.shL, k.elL, V, w, "", 10) +
+      dot(p, k.shL, V, w, 11) +
+      dot(p, k.elL, V, w) +
+      tag(p(k.elL), "Codo adelante", V, w, { dx: -40, dy: 150 })
+    );
+  },
+  arnold2({ k, w, proj: p }) {
+    // el giro de cada mano: media vuelta por delante de la muñeca, hacia afuera
+    let s = "";
+    for (const [c, sg] of [
+      [k.wrL, 1],
+      [k.wrR, -1],
+    ]) {
+      const [x, y] = p(add(c, [0, -0.05, 0])),
+        en = (g) => {
+          const a = g * 0.0174533;
+          return [x - sg * 92 * Math.cos(a), y + 40 * Math.sin(a)];
+        },
+        q = [];
+      for (let g = -25; g <= -25 + 215 * w; g += 5) q.push(en(g));
+      if (q.length < 3) continue;
+      const B = q.at(-1),
+        d = nz(sub(B, q.at(-4) ?? q[0])),
+        l = 30,
+        pt = (u) =>
+          `${B[0] - d[0] * l - d[1] * l * 0.8 * u} ${B[1] - d[1] * l + d[0] * l * 0.8 * u}`,
+        c1 = `<path d="M${q.map((e) => e.join(" ")).join("L")}"/>${w > 0.95 ? `<path d="M${pt(1)}L${B.join(" ")}L${pt(-1)}"/>` : ""}`,
+        t = (col, g, o) =>
+          `<g fill="none" stroke="${col}" stroke-opacity="${o}" stroke-width="${g}" stroke-linecap="round" stroke-linejoin="round">${c1}</g>`;
+      s += t("#04140a", 17, 0.55) + t(V, 11, 1);
+    }
+    return s + tag(p(k.wrR), "Palma al frente", V, w, { dx: -40, dy: -270 });
+  },
+  latpolea1({ k, w, proj: p }) {
+    const m = k.man[0];
+    return (
+      ln(p, k.polea, m, V, w, "2 18", 7) +
+      dot(p, k.polea, V, w, 17) +
+      dot(p, m, V, w) +
+      tag(p(k.polea), "Polea abajo", V, w, { dx: -190, dy: 60 }) +
+      tag(p(mid(k.polea, m)), "Por delante", W, w, { dx: -330, dy: -40 })
+    );
+  },
+  latpolea2({ k, w, proj: p }) {
+    const y = k.shR[1],
+      z = k.shR[2];
+    return (
+      ln(p, [-0.86, y, z], [0.3, y, z], W, w, "2 18", 6) +
+      ln(p, k.shR, k.elR, V, w, "", 10) +
+      dot(p, k.shR, V, w, 11) +
+      dot(p, k.elR, V, w, 17) +
+      tag(p([-0.62, y, z]), "Altura del hombro", W, w, { dy: -170 }) +
+      tag(p(k.elR), "Codo", V, w, { dx: 70, dy: 115 })
+    );
+  },
+  frances1({ k, w, proj: p }) {
+    const s = k.shL,
+      u = [0, 1, 0],
+      t = nz(sub(k.elL, s)),
+      a = arc(p, s, u, t, 0.2, V, w);
+    return (
+      ln(p, s, add(s, u, 0.4), W, w, "2 18", 6) +
+      a.s +
+      ln(p, s, k.elL, V, w, "", 11) +
+      dot(p, s, V, w) +
+      dot(p, k.elL, V, w) +
+      tag(p(k.elL), "Codo quieto", V, w, { dx: 200, dy: 60 })
+    );
+  },
+  frances2({ k, w, proj: p }) {
+    const b = k.bar;
+    return (
+      ln(p, k.shL, k.elL, V, w, "", 10) +
+      dot(p, k.elL, V, w) +
+      dot(p, b, W, w, 15) +
+      tag(p(b), "Pasando la cabeza", W, w, { dx: 60, dy: -210 })
+    );
+  },
+  jalontri1({ k, w, proj: p }) {
+    return (
+      ln(p, k.shL, k.elL, V, w, "", 11) +
+      dot(p, k.shL, V, w) +
+      dot(p, k.elL, V, w, 17) +
+      tag(p(k.elL), "Codo quieto", V, w, { dx: 120, dy: 150 })
+    );
+  },
+  jalontri2({ k, w, proj: p }) {
+    let s = "";
+    for (const [[m], sg] of [
+      [k.manL, 1],
+      [k.manR, -1],
+    ])
+      s += flecha(
+        p,
+        add(m, [sg * 0.05, -0.05, 0]),
+        add(m, [sg * 0.24, -0.05, 0]),
+        V,
+        w,
+      );
+    return (
+      s +
+      tag(p(k.manL[0]), "Afuera", V, w, { dx: 120, dy: 130, lead: false }) +
+      ln(p, k.shL, k.elL, W, w, "2 18", 6) +
+      ln(p, k.elL, k.wrL, W, w, "2 18", 6)
+    );
+  },
 };
