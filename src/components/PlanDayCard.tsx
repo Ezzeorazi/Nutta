@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowLeftRight, Check, Pencil, TrendingUp } from "lucide-react";
+import { ArrowLeftRight, Check, Pencil, Play, TrendingUp } from "lucide-react";
 import ExerciseImage from "@/components/ExerciseImage";
 import { muscleWork } from "@/lib/exerciseDb";
+import { exerciseVideo } from "@/lib/exerciseVideos";
 import { lastLabel, nextTarget, type LastPerformance } from "@/lib/gym";
 import type { KindOf } from "@/lib/exerciseKind";
 import type { SwappedDay } from "@/lib/planSwaps";
@@ -22,6 +23,7 @@ export default function PlanDayCard({
   lastByExercise,
   onSelectExercise,
   onSwapExercise,
+  onPlayVideo,
   onEditRoutine,
   kindOf = () => "peso",
   imageOf = () => null,
@@ -35,6 +37,8 @@ export default function PlanDayCard({
   onSelectExercise: (name: string) => void;
   /** Abre el reemplazo de ese ejercicio. */
   onSwapExercise?: (name: string) => void;
+  /** Abre el video de técnica, en los ejercicios que lo tienen. */
+  onPlayVideo?: (name: string) => void;
   /** Abre el editor de la rutina semanal. */
   onEditRoutine?: () => void;
   /** Cómo se mide cada ejercicio (ver `lib/exerciseKind.ts`). */
@@ -142,6 +146,18 @@ export default function PlanDayCard({
                 const musculos = muscleWork(ex.name).primary;
                 const last = lastByExercise?.get(ex.name);
                 const kind = kindOf(ex.name);
+                const hasVideo = !!onPlayVideo && !!exerciseVideo(ex.name);
+                // El dibujo es lo que distingue dos ejercicios con nombres
+                // parecidos: un press inclinado con barra y uno plano con
+                // mancuernas se leen casi igual y comprometen el mismo músculo
+                // ("pectoral"), así que la fila de texto sola parecía repetida.
+                const foto = (
+                  <ExerciseImage
+                    image={imageOf(ex.name)}
+                    name={ex.name}
+                    className="h-9 w-9 shrink-0"
+                  />
+                );
                 return (
                   <div
                     key={ex.swappedFrom ?? ex.name}
@@ -151,20 +167,30 @@ export default function PlanDayCard({
                         : "border-border bg-background hover:border-primary"
                     }`}
                   >
+                    {/* Con video, la foto pasa a ser el botón de play. Va ahí y
+                        no en una columna propia porque a lo ancho de un teléfono
+                        otro botón más se comía el nombre del ejercicio. */}
+                    {hasVideo && (
+                      <button
+                        onClick={() => onPlayVideo(ex.name)}
+                        aria-label={`Ver el video de ${ex.name}`}
+                        className="relative grid shrink-0 place-items-center rounded-l-xl py-2 pl-3 active:scale-95"
+                      >
+                        <span className="relative">
+                          {foto}
+                          <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
+                            <Play size={10} fill="currentColor" aria-hidden />
+                          </span>
+                        </span>
+                      </button>
+                    )}
                     <button
                       onClick={() => onSelectExercise(ex.name)}
-                      className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2 text-left text-sm active:scale-[0.99]"
+                      className={`flex min-w-0 flex-1 items-center justify-between gap-2 py-2 pr-3 text-left text-sm active:scale-[0.99] ${
+                        hasVideo ? "pl-2" : "pl-3"
+                      }`}
                     >
-                      {/* El dibujo es lo que distingue dos ejercicios con
-                          nombres parecidos: un press inclinado con barra y uno
-                          plano con mancuernas se leen casi igual y comprometen
-                          el mismo músculo ("pectoral"), así que la fila de
-                          texto sola parecía repetida. */}
-                      <ExerciseImage
-                        image={imageOf(ex.name)}
-                        name={ex.name}
-                        className="h-9 w-9 shrink-0"
-                      />
+                      {!hasVideo && foto}
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className="flex min-w-0 items-center gap-2">
                           {done && (

@@ -35,11 +35,13 @@ import RestTimer from "@/components/RestTimer";
 import ReviewSheet from "@/components/ReviewSheet";
 import SessionSheet from "@/components/SessionSheet";
 import SwapExerciseSheet from "@/components/SwapExerciseSheet";
+import ExerciseVideoSheet from "@/components/ExerciseVideoSheet";
 import Button from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import Stepper from "@/components/ui/Stepper";
 import { Field, inputCls } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
+import { exerciseVideo } from "@/lib/exerciseVideos";
 import {
   bestScores,
   exerciseKey,
@@ -357,6 +359,8 @@ export default function GymTab({
   const [cardioOpen, setCardioOpen] = useState(false);
   // Ejercicio de la rutina que se está por reemplazar (null = sheet cerrado).
   const [swapping, setSwapping] = useState<string | null>(null);
+  // Ejercicio cuyo video de técnica se está mirando (null = sheet cerrado).
+  const [watching, setWatching] = useState<string | null>(null);
   const [progExercise, setProgExercise] = useState<string | null>(null);
   // Instante de la última serie cargada, para el cronómetro de descanso.
   const [restSince, setRestSince] = useState<number | null>(null);
@@ -540,6 +544,8 @@ export default function GymTab({
   const swapSlot = swapping
     ? planDay.exercises.find((e) => e.name === swapping)
     : undefined;
+
+  const watchingVideo = watching ? exerciseVideo(watching) : null;
 
   const used = useMemo(() => usedExercises(strengthSets), [strengthSets]);
   // Historial y comunes primero (lo más relevante), luego el catálogo canónico
@@ -822,6 +828,7 @@ export default function GymTab({
           lastByExercise={lastByExercise}
           onSelectExercise={selectExercise}
           onSwapExercise={onSwapExercise ? setSwapping : undefined}
+          onPlayVideo={setWatching}
           onEditRoutine={onSaveRoutineDay ? () => setRoutineOpen(true) : undefined}
           kindOf={kindOf}
           imageOf={imageOf}
@@ -1340,6 +1347,14 @@ export default function GymTab({
             swapSlot?.swappedFrom && onUndoSwap?.(viewDate, swapSlot.swappedFrom)
           }
           onClose={() => setSwapping(null)}
+        />
+      )}
+
+      {watching && watchingVideo && (
+        <ExerciseVideoSheet
+          name={watching}
+          video={watchingVideo}
+          onClose={() => setWatching(null)}
         />
       )}
 
