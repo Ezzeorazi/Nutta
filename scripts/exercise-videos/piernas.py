@@ -52,7 +52,8 @@ def mascaras(s, H, N, poly):
         [(-0.03, 0.915), (0.02, 0.895), (0.06, 0.872), (0.115, 0.870), (0.165, 0.905), (0.200, 0.975)]
         + [(0.165, 1.030), (0.105, 1.072), (0.050, 1.060), (-0.03, 1.000)],
     )
-    glu = np.where((N[:, 2] < 0.15) & (z < 0.02) & (ax < 0.25), np.minimum(glu, -ham), -1)
+    # hacia adelante el borde sigue la distancia: cortado en seco queda dentado
+    glu = np.where((ax < 0.25) & (N[:, 2] < 0.6), np.minimum.reduce([glu, -ham, 0.016 - z]), -1)
     lado = np.degrees(np.arctan2(ax - 0.06, z - 0.01))
     abd = poly(
         lado * 0.0021,

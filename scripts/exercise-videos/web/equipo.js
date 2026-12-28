@@ -131,6 +131,15 @@ function dumbbell() {
   }
   return g;
 }
+/** Colchoneta en el piso, centrada en `[x, z]`. */
+function colchoneta(ancho, largo, [x, z]) {
+  const m = box(ancho, 0.016, largo, green, [x, 0.008, z], 0.008);
+  m.material = new THREE.MeshStandardMaterial({
+    color: "#1b5a37",
+    roughness: 0.9,
+  });
+  return m;
+}
 const bancoPlano = (y, ancho) => [
   box(0.3, 0.075, 1.22, pad, [0, y - 0.0375, -0.36], 0.03),
   box(0.075, 0.06, 1.05, frameM, [0, y - 0.11, -0.36]),
@@ -305,6 +314,56 @@ function conCuerda(K, lado) {
     },
   };
 }
+/** Asiento con respaldo y las pesas atrás. `frente` es hasta dónde llega el asiento. */
+function asientoConPesas(k, frente = 0.22) {
+  const sy = k.seatY,
+    n = k.sale,
+    t = [0, n[2], -n[1]], // de la cadera a la cabeza
+    en = (a, b) => [0, t[1] * a + n[1] * b, t[2] * a + n[2] * b],
+    base = k.hip[1] * t[1] + k.hip[2] * t[2],
+    bp = box(0.36, 0.72, 0.07, pad, en(base + 0.42, k.espalda - 0.036), 0.03),
+    zb = en(base + 0.4, k.espalda - 0.036)[2] - 0.22;
+  bp.rotation.x = Math.atan2(t[2], t[1]);
+  const g = G(
+    bp,
+    box(
+      0.42,
+      0.075,
+      0.18 + frente,
+      pad,
+      [0, sy - 0.0375, frente / 2 - 0.09],
+      0.03,
+    ),
+    box(0.1, sy - 0.09, 0.1, frameM, [0, (sy - 0.09) / 2, 0.0]),
+    box(0.09, 0.05, 0.62 - zb, frameM, [0, 0.025, (0.42 + zb) / 2]),
+    box(0.6, 0.05, 0.08, frameM, [0, 0.025, 0.36]),
+    box(0.6, 0.05, 0.08, frameM, [0, 0.025, zb]),
+    beam(
+      [0, sy + 0.45, zb],
+      en(base + 0.42, k.espalda - 0.08),
+      0.06,
+      0.06,
+      frameM,
+    ),
+    box(0.32, 0.05, 0.14, frameM, [0, 1.5, zb]),
+    cyl(0.009, 1.46, steel, [-0.1, 0.77, zb]),
+    cyl(0.009, 1.46, steel, [0.1, 0.77, zb]),
+    beam([-0.18, 0.03, zb], [-0.18, 1.52, zb], 0.05, 0.05, frameM),
+    beam([0.18, 0.03, zb], [0.18, 1.52, zb], 0.05, 0.05, frameM),
+  );
+  for (let i = 0; i < 9; i++)
+    g.add(
+      box(
+        0.28,
+        0.036,
+        0.1,
+        i == 5 ? green : dark,
+        [0, 0.1 + i * 0.041, zb],
+        0.005,
+      ),
+    );
+  return g;
+}
 export const GEAR = {
   banca(K) {
     const g = G(...bancoPlano(K[0].backY, 1.12));
@@ -460,14 +519,9 @@ export const GEAR = {
         );
       }
     }
-    const m = box(0.62, 0.016, 0.95, green, [0, 0.008, -0.12], 0.008);
-    m.material = new THREE.MeshStandardMaterial({
-      color: "#1b5a37",
-      roughness: 0.9,
-    });
     const z0 = K[0].wheel[2];
     return {
-      g: G(w, m),
+      g: G(w, colchoneta(0.62, 0.95, [0, -0.12])),
       up: (k) => {
         w.position.set(k.wheel[0], k.wheel[1], k.wheel[2]);
         w.rotation.x = (k.wheel[2] - z0) / k.wheel[1];
@@ -676,12 +730,24 @@ export const GEAR = {
     carro.quaternion.setFromRotationMatrix(
       new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), sube, sale),
     );
+    // la plataforma va debajo del pie entero o, si hay `apoyo`, desde la punta
+    const a = (k.plat * Math.PI) / 180,
+      [o, baja, corre] = k.apoyo
+        ? [k.apoyo, 0.015, 0.185]
+        : [k.tob, 0.092, 0.06],
+      pl = box(0.74, 0.03, 0.44, dark, [
+        0,
+        o[1] - Math.cos(a) * baja + Math.sin(a) * corre,
+        o[2] + Math.sin(a) * baja + Math.cos(a) * corre,
+      ]);
+    pl.rotation.x = -a;
     // las guías pasan por detrás del respaldo y llegan al piso
     const g = G(carro),
       q = new THREE.Vector3(...k.hombro).addScaledVector(sale, e - 0.15),
       en = (t, x) => q.clone().addScaledVector(sube, t).setX(x).toArray(),
       piso = -(q.y - 0.04) / sube.y,
-      alto = en(0.42, 0);
+      alto = en(0.42, 0),
+      [, py, pz] = pl.position.toArray();
     for (const s of [-1, 1])
       g.add(
         beam(en(piso, s * 0.34), en(0.42, s * 0.34), 0.06, 0.06, frameM),
@@ -692,29 +758,22 @@ export const GEAR = {
           0.06,
           frameM,
         ),
-        box(0.07, 0.05, k.tob[2] + 0.2 - alto[2], frameM, [
+        box(0.07, 0.05, pz + 0.11 - alto[2], frameM, [
           s * 0.34,
           0.025,
-          (k.tob[2] + 0.2 + alto[2]) / 2,
+          (pz + 0.11 + alto[2]) / 2,
         ]),
         beam(
-          [s * 0.3, 0.03, k.tob[2] + 0.12],
-          [s * 0.3, k.tob[1] - 0.06, k.tob[2] + 0.12],
+          [s * 0.3, 0.03, pz + 0.03],
+          [s * 0.3, py, pz + 0.03],
           0.05,
           0.05,
           frameM,
         ),
       );
-    const a = (k.plat * Math.PI) / 180,
-      pl = box(0.74, 0.03, 0.44, dark, [
-        0,
-        k.tob[1] - Math.cos(a) * 0.092 + Math.sin(a) * 0.06,
-        k.tob[2] + Math.sin(a) * 0.092 + Math.cos(a) * 0.06,
-      ]);
-    pl.rotation.x = -a;
     g.add(
       pl,
-      box(0.72, 0.05, 0.06, frameM, [0, 0.025, k.tob[2] + 0.17]),
+      box(0.72, 0.05, 0.06, frameM, [0, 0.025, pz + 0.08]),
       box(0.72, 0.05, 0.06, frameM, [0, 0.025, alto[2]]),
       box(0.72, 0.06, 0.06, frameM, [0, alto[1], alto[2]]),
     );
@@ -837,44 +896,7 @@ export const GEAR = {
     // lado: de qué costado del muslo va la almohadilla (-1 adentro, 1 afuera)
     const k = K[0],
       sy = k.seatY,
-      n = k.sale,
-      t = [0, n[2], -n[1]], // de la cadera a la cabeza
-      en = (a, b) => [0, t[1] * a + n[1] * b, t[2] * a + n[2] * b],
-      base = k.hip[1] * t[1] + k.hip[2] * t[2],
-      bp = box(0.36, 0.72, 0.07, pad, en(base + 0.42, k.espalda - 0.036), 0.03),
-      zb = en(base + 0.4, k.espalda - 0.036)[2] - 0.22;
-    bp.rotation.x = Math.atan2(t[2], t[1]);
-    const g = G(
-      bp,
-      box(0.42, 0.075, 0.4, pad, [0, sy - 0.0375, 0.02], 0.03),
-      box(0.1, sy - 0.09, 0.1, frameM, [0, (sy - 0.09) / 2, 0.0]),
-      box(0.09, 0.05, 0.62 - zb, frameM, [0, 0.025, (0.42 + zb) / 2]),
-      box(0.6, 0.05, 0.08, frameM, [0, 0.025, 0.36]),
-      box(0.6, 0.05, 0.08, frameM, [0, 0.025, zb]),
-      beam(
-        [0, sy + 0.45, zb],
-        en(base + 0.42, k.espalda - 0.08),
-        0.06,
-        0.06,
-        frameM,
-      ),
-      box(0.32, 0.05, 0.14, frameM, [0, 1.5, zb]),
-      cyl(0.009, 1.46, steel, [-0.1, 0.77, zb]),
-      cyl(0.009, 1.46, steel, [0.1, 0.77, zb]),
-      beam([-0.18, 0.03, zb], [-0.18, 1.52, zb], 0.05, 0.05, frameM),
-      beam([0.18, 0.03, zb], [0.18, 1.52, zb], 0.05, 0.05, frameM),
-    );
-    for (let i = 0; i < 9; i++)
-      g.add(
-        box(
-          0.28,
-          0.036,
-          0.1,
-          i == 5 ? green : dark,
-          [0, 0.1 + i * 0.041, zb],
-          0.005,
-        ),
-      );
+      g = asientoConPesas(k);
     const brazos = [];
     for (const s of [-1, 1]) {
       const m = s > 0 ? k.manoL : k.manoR,
@@ -1233,5 +1255,114 @@ export const GEAR = {
   },
   cruzado(K) {
     return GEAR.lateral(K);
+  },
+  puente(K) {
+    const b = G(
+      // discos chicos: los grandes tapan la cadera, que es lo que hay que mirar
+      barbell(false, 0.155),
+      cyl(0.043, 0.36, rubber, [0, 0, 0], "x"),
+      cyl(0.044, 0.02, green, [0.174, 0, 0], "x"),
+      cyl(0.044, 0.02, green, [-0.174, 0, 0], "x"),
+    );
+    return {
+      g: G(b, colchoneta(0.66, 1.2, [0, -0.38])),
+      up: (k) => b.position.set(...k.bar),
+    };
+  },
+  stepup(K) {
+    const y = K[0].cajon,
+      m = GEAR.lateral(K);
+    return {
+      g: G(
+        m.g,
+        box(0.62, y - 0.02, 0.42, dark, [0, (y - 0.02) / 2, 0.44], 0.01),
+        box(0.64, 0.02, 0.44, rubber, [0, y - 0.01, 0.44], 0.008),
+        box(0.625, 0.022, 0.425, green, [0, y - 0.05, 0.44], 0.004),
+      ),
+      up: m.up,
+    };
+  },
+  curlsentado(K) {
+    const k = K[0],
+      sy = k.seatY,
+      [, ey, ez] = k.eje,
+      x = -0.33, // el brazo va del lado que no se ve
+      my = k.muslo + 0.05,
+      mz = 0.335,
+      g = asientoConPesas(k, 0.2);
+    g.add(
+      // rodillo de arriba: traba los muslos contra el asiento
+      cyl(0.052, 0.44, pad, [0, my, mz], "x"),
+      cyl(0.04, 0.455, green, [0, my, mz], "x"),
+      cyl(0.014, 0.62, steel, [-0.06, my, mz], "x"),
+      beam(
+        [x - 0.03, my, mz],
+        [x - 0.03, sy - 0.1, mz - 0.1],
+        0.045,
+        0.045,
+        frameM,
+      ),
+      beam(
+        [x - 0.03, sy - 0.1, 0.02],
+        [x - 0.03, ey, ez],
+        0.055,
+        0.055,
+        frameM,
+      ),
+      box(0.4, 0.05, 0.055, frameM, [x / 2 - 0.02, sy - 0.1, 0.02]),
+      beam([x - 0.03, 0.03, ez], [x - 0.03, ey, ez], 0.055, 0.055, frameM),
+      box(0.4, 0.05, 0.06, frameM, [x / 2 - 0.02, 0.025, ez - 0.1]),
+      cyl(0.045, 0.1, green, [x - 0.03, ey, ez], "x"),
+    );
+    for (const s of [-1, 1]) {
+      const m = s > 0 ? k.manoL : k.manoR;
+      g.add(
+        cyl(0.0165, 0.17, rubber, m, "z"),
+        mesh(new THREE.SphereGeometry(0.021, 20, 16), green, [
+          m[0],
+          m[1],
+          m[2] + 0.095,
+        ]),
+        beam(
+          [m[0], m[1], m[2] - 0.085],
+          [m[0], sy - 0.1, m[2] - 0.1],
+          0.03,
+          0.03,
+          frameM,
+        ),
+        beam(
+          [m[0], sy - 0.1, m[2] - 0.1],
+          [0, sy - 0.1, m[2] - 0.1],
+          0.035,
+          0.035,
+          frameM,
+        ),
+      );
+    }
+    // el brazo gira en el eje de la rodilla y lleva el rodillo por detrás del tobillo
+    const largo = Math.hypot(k.rodillo[1] - ey, k.rodillo[2] - ez),
+      brazo = G(
+        beam([x, 0, -0.06], [x, 0, largo], 0.03, 0.05, frameM),
+        cyl(0.014, 0.6, steel, [-0.05, 0, largo], "x"),
+        cyl(0.046, 0.46, rubber, [0, 0, largo], "x"),
+        cyl(0.038, 0.012, green, [0.236, 0, largo], "x"),
+      );
+    brazo.position.set(0, ey, ez);
+    g.add(brazo);
+    return {
+      g,
+      up: (q) => {
+        brazo.rotation.x = -Math.atan2(
+          q.rodillo[1] - q.eje[1],
+          q.rodillo[2] - q.eje[2],
+        );
+      },
+    };
+  },
+  talonhack(K) {
+    return GEAR.hack(K);
+  },
+  plancha() {
+    return { g: colchoneta(0.8, 1.95, [0.12, 0.78]), up() {} };
   },
 };

@@ -391,12 +391,13 @@ class Rig:
         Ph = sp.diags(1 / np.asarray(Ah.sum(1)).ravel()) @ Ah
         for k, v in sp_.items():  # la malla de la pierna es gruesa y el borde salía dentado
             v = np.clip(v, -0.03, 0.08)
-            for _ in range(3):
+            for _ in range(12 if k == "glu" else 3):
                 v = 0.4 * v + 0.6 * (Ph @ v)
             sp_[k] = v
         sd.update(sp_)
         s.pierna = pierna_
         m.update({k: smooth(-0.004, 0.009, v) for k, v in sp_.items()})
+        m["glu"] = smooth(-0.006, 0.016, sp_["glu"])  # se ve de cerca sobre el short
         tela = np.asarray(s.M @ s.shw).ravel()  # el relieve no se marca a través del short
         surco = surco * (1 - tela)
         tend = np.zeros(len(H))

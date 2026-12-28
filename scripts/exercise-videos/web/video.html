@@ -283,10 +283,13 @@
       const F = v.s3.fases;
       $("tm").innerHTML = F.map(
         (f) =>
-          `<div style="flex:${f[3]}"><b></b><span${f[3] < 2 ? ' style="font-size:32px;letter-spacing:-.02em"' : ""}>${f[1]} ${f[3]} s</span></div>`,
+          `<div style="flex:${f[3]}"><b></b><span${f[3] < 2 ? ' style="font-size:32px;letter-spacing:-.02em"' : ""}>${f[1]} ${f[5]?.txt ?? f[3] + " s"}</span></div>`,
       ).join("");
       await document.fonts.load("800 80px Geist");
       await document.fonts.ready;
+      // Con dígitos anchos ("30-45") igual se pasa del margen: se achica lo justo.
+      const sobra = $("ser").scrollWidth / $("ser").clientWidth;
+      if (sobra > 1) $("ser").style.zoom = 0.88 / sobra;
       const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
         ss = (a, b, x) => {
           x = cl((x - a) / (b - a));
@@ -445,9 +448,14 @@
             f++;
           }
           $("fase").children[0].textContent = F[f][1];
+          // Lo que se aguanta quieto muestra un cronómetro acelerado hasta `hasta`.
+          const [, , , d, , crono] = F[f];
           $("fase").children[1].innerHTML =
-            (F[f][3] > 1 ? Math.floor(u - a) + 1 : F[f][3]) +
-            "<small>s</small>";
+            (crono
+              ? Math.round(crono.hasta * cl((u - a) / (d - 0.4), 0.02))
+              : d > 1
+                ? Math.floor(u - a) + 1
+                : d) + "<small>s</small>";
           $("fd").textContent = F[f][2];
           let c = 0;
           [...$("tm").children].forEach((e, j) => {

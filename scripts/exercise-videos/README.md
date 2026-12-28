@@ -19,7 +19,7 @@ cuadros por segundo, así que un día entero de rutina lleva entre 20 y 40 minut
 | Paso | Archivo | Qué hace |
 | --- | --- | --- |
 | Cuerpo | `body.py`, `rig.py`, `piernas.py`, `zapatos.py` | Malla y esqueleto, masa muscular, qué vértices son de cada músculo, y las zapatillas |
-| Poses | `lunes.py`, `martes.py`, `miercoles.py`, `jueves.py`, `viernes.py` | Un archivo por día (`comun.py` tiene lo compartido y `ex.py` los junta). Cada ejercicio como una función `pose(p)`: `p=0` y `p=1` son las dos puntas del recorrido |
+| Poses | `lunes.py`, `martes.py`, `miercoles.py`, `jueves.py`, `viernes.py`, `sabado.py` | Un archivo por día (`comun.py` tiene lo compartido y `ex.py` los junta). Cada ejercicio como una función `pose(p)`: `p=0` y `p=1` son las dos puntas del recorrido |
 | Horneado | `bake.py` | Guarda 25 poses intermedias de cada ejercicio (61 en la zancada, que son tres pasos) para que el navegador interpole |
 | Voz | `guiones.json`, `voz.py` | Lo que se dice, y su grabación |
 | Tiempos | `tiempos.py` | Duración de cada escena según la voz y la cadencia |

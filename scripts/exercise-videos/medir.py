@@ -461,6 +461,100 @@ def viernes():
         )
 
 
+def sabado():
+    medio = lambda k, a: (k[a + "L"] + k[a + "R"]) / 2
+    lado = lambda v: np.degrees(np.arctan2(v[1], v[2]))  # ángulo contra el piso, visto de costado
+    for p in (0, 0.5, 1):
+        k, H = K("puente", p)
+        s, h, r, a = (medio(k, n) for n in ("sh", "hip", "knee", "ank"))
+        b = H[: len(ex.cuerpo("puente").H)]
+        y = ex.cuerpo("puente").H[:, 1]
+        cola = (y > 0.85) & (y < 1.1) & (b[:, 0] ** 2 < 0.05)
+        print(
+            "puente p",
+            p,
+            "torso",
+            round(lado(h - s)),
+            "° muslo",
+            round(lado(r - h)),
+            "° | canilla vs vertical",
+            round(A((r - a) * [0, 1, 1], [0, 1, 0])),
+            "° | cola al piso mm",
+            round(1000 * b[cola, 1].min()),
+            "nuca",
+            round(1000 * b[y > 1.66, 1].min()),
+        )
+    for p in (0, 0.3, 0.6, 1):
+        k, H = K("stepup", p)
+        t, m = k["neck"] - k["hip"], k["kneeL"] - k["hipL"]
+        z = H[len(ex.cuerpo("stepup").H) :]
+        d = z[z[:, 0] < 0]  # la zapatilla de la pierna que acompaña
+        print(
+            "stepup p",
+            p,
+            "muslo vs horizontal",
+            round(np.degrees(np.arcsin(rig.nz(m)[1]))),
+            "° | torso inclinado",
+            round(A(t, [0, 1, 0])),
+            "° | flexión",
+            round(A(m, k["ankL"] - k["kneeL"])),
+            "° | pie de atrás: piso mm",
+            round(1000 * d[:, 1].min()),
+            "al cajón mm",
+            round(1000 * (0.22 - d[:, 2].max())),
+        )
+    for p in (0, 0.5, 1):
+        k, H = K("curlsentado", p)
+        c = rig.nz(k["rodillo"] - k["eje"])
+        print(
+            "curlsentado p",
+            p,
+            "flexión",
+            round(A(k["kneeL"] - k["hipL"], k["ankL"] - k["kneeL"])),
+            "° | rodillo-pierna mm",
+            luz(H, k["rodillo"] - [0.23, 0, 0], k["rodillo"] + [0.23, 0, 0], 0.046),
+            "| eje-rodilla mm",
+            round(1000 * abs(k["kneeL"][1:] - k["eje"][1:]).max()),
+            "| rodillo a",
+            round(np.degrees(np.arctan2(-c[1], c[2]))),
+            "°",
+        )
+    for p in (0, 0.33, 1):
+        k, H = K("talonhack", p)
+        z = H[len(ex.cuerpo("talonhack").H) :]
+        g = np.radians(k["plat"])
+        n = np.array([0, np.cos(g), -np.sin(g)])  # perpendicular a la plataforma
+        t = z[z[:, 2] < k["ankL"][2]]
+        print(
+            "talonhack p",
+            p,
+            "flexión rodilla",
+            round(A(k["kneeL"] - k["hipL"], k["ankL"] - k["kneeL"])),
+            "° | talón contra la plataforma cm",
+            round(100 * ((t - k["apoyo"]) @ n).min(), 1),
+        )
+    for p in (0, 0.5, 1):
+        k, H = K("plancha", p)
+        s, h, a = (medio(k, n) for n in ("sh", "hip", "ank"))
+        u = k["shR"] - k["elR"]
+        y = ex.cuerpo("plancha").H
+        cola = (y[:, 1] > 0.85) & (y[:, 1] < 1.1) & (abs(y[:, 0]) < 0.25)
+        print(
+            "plancha p",
+            p,
+            "torso-piernas",
+            round(lado(s - h) - lado(h - a)),
+            "° | brazo vs vertical",
+            round(A(u, [0, 1, 0])),
+            "° | flexión",
+            round(A(k["kneeL"] - k["hipL"], k["ankL"] - k["kneeL"])),
+            "° | cadera a la colchoneta mm",
+            round(1000 * (H[: len(y)][cola, 1].min() - 0.016)),
+            "| punto más bajo mm",
+            round(1000 * H[:, 1].min()),
+        )
+
+
 if __name__ == "__main__":
-    for dia in sys.argv[1:] or ("lunes", "martes", "miercoles", "jueves", "viernes"):
+    for dia in sys.argv[1:] or ("lunes", "martes", "miercoles", "jueves", "viernes", "sabado"):
         globals()[dia]()

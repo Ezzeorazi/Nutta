@@ -323,5 +323,61 @@
       ["b", "Bajá en tres, hasta estirar el brazo."],
       ["s4", "Tres series de diez a doce, con cada brazo."]
     ]
+  },
+  "puente": {
+    "id": "barbell-glute-bridge",
+    "voz": [
+      ["s1", "Poné una almohadilla entre la barra y la cadera."],
+      ["s2", "Empujá con los talones, hasta quedar en línea."],
+      ["a", "¡Subí!"],
+      ["c", "Apretá."],
+      ["b", "Bajá en tres, controlando el peso."],
+      ["s4", "Cuatro series de ocho a doce. Guardate una o dos en reserva."]
+    ]
+  },
+  "stepup": {
+    "id": "step-ups",
+    "voz": [
+      ["s1", "Apoyá toda la planta del pie en el cajón."],
+      ["s2", "Subí con esa pierna, sin impulso de la otra."],
+      ["a", "Subí."],
+      ["b", "Bajá en tres, sin dejarte caer."],
+      ["s4", "Tres series de ocho a diez, con cada pierna."]
+    ]
+  },
+  "curlsentado": {
+    "id": "seated-leg-curl",
+    "voz": [
+      ["s1", "Alineá las rodillas con el eje de la máquina."],
+      ["s2", "Llevá los talones bien atrás, sin despegar la cadera."],
+      ["a", "Bajá."],
+      ["c", "Apretá."],
+      ["b", "Volvé en tres, hasta casi estirar."],
+      ["s4", "Tres series de diez a doce. La última, casi al fallo."]
+    ]
+  },
+  "talonhack": {
+    "id": "hack-squat-calf-raise",
+    "voz": [
+      ["s1", "Punta en el borde, y rodillas casi estiradas."],
+      ["s2", "Dejá que el talón baje todo lo que pueda."],
+      ["a", "Subí bien alto."],
+      ["c", "Apretá."],
+      ["b", "Bajá en tres, hasta sentir que estira."],
+      ["s4", "Tres series de diez a doce. La última, casi al fallo."]
+    ]
+  },
+  "plancha": {
+    "id": "side-plank",
+    "voz": [
+      ["s1", "El codo va justo debajo del hombro."],
+      ["s2", "Subí la cadera, hasta que el cuerpo quede en línea."],
+      ["a", "Subí."],
+      ["c", "Aguantá ahí, respirando normal."],
+      [
+        "s4",
+        "Tres series, de treinta a cuarenta y cinco segundos por lado."
+      ]
+    ]
   }
 }

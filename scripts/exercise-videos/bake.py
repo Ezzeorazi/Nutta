@@ -26,11 +26,15 @@ def support(n, R, H, eq):
         return dict(pecho=pc(H[tor] @ np.array([0, -np.sin(c), np.cos(c)]), 98))
     if n == "silla":
         return dict(backZ=pc(H[tor, 2], 2))
-    if n == "hack":  # distancia del hombro a la espalda, perpendicular al respaldo
+    if n in ("hack", "talonhack"):  # distancia del hombro a la espalda, perpendicular al respaldo
         return dict(espalda=pc((H[tor] - eq["hombro"]) @ np.array(eq["sale"]), 2))
-    if n in ("aduccion", "abduccion", "inclinado", "arnold"):
+    if n in ("aduccion", "abduccion", "inclinado", "arnold", "curlsentado"):
         se = se & (R.H[:, 2] < 0.02)
-        return dict(seatY=pc(H[se, 1], 3), espalda=pc(H[tor] @ np.array(eq["sale"]), 2))
+        d = dict(seatY=pc(H[se, 1], 3), espalda=pc(H[tor] @ np.array(eq["sale"]), 2))
+        if n == "curlsentado":  # el rodillo de arriba, sobre los muslos
+            mus = (y > 0.52) & (y < 0.90) & (np.abs(H[:, 2] - 0.335) < 0.05)
+            d["muslo"] = pc(H[mus, 1], 98)
+        return d
     if n == "curlpierna":
         tor = (y > 1.05) & (y < 1.46) & (x < 0.13)
         mus = (y > 0.62) & (y < 0.86) & (R.H[:, 0] < -0.05) & (x < 0.2)

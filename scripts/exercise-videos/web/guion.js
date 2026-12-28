@@ -1553,4 +1553,258 @@ export const VIDEOS = {
       ],
     },
   },
+  puente: {
+    titulo: "Puente de glúteos con barra",
+    musculos: "GLÚTEO · ISQUIOS",
+    m: { uGlu: 1, uHam: 0.6 },
+    ini: 0,
+    s1: {
+      h: "Barra sobre la cadera",
+      d: "Con almohadilla, y la espalda alta apoyada en el piso",
+      cam: [
+        [132, 20, 5.2, [0, 0.34, -0.1]],
+        [120, 22, 5.0, [0, 0.34, -0.1]],
+      ],
+      p: [0, 0],
+      marcas: "puente1",
+    },
+    s2: {
+      h: "Hombros, cadera y rodillas en línea",
+      d: "Subí con el glúteo, sin arquear la cintura",
+      cam: [
+        [60, 5, 5.2, [0, 0.36, -0.1]],
+        [66, 4, 5.1, [0, 0.36, -0.1]],
+      ],
+      p: [0, 1],
+      marcas: "puente2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "empujando con los talones", 1],
+        ["c", "Apretá", "el glúteo, arriba", 1],
+        ["b", "Bajá", "sin descansar en el piso", 3],
+      ],
+      cam: [
+        [50, 6, 5.4, [0, 0.4, -0.1]],
+        [38, 7, 5.4, [0, 0.4, -0.1]],
+      ],
+    },
+    s4: {
+      series: "4",
+      reps: "8-12",
+      datos: [
+        ["Descanso", "2 min"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [32, 9, 6.0, [0, 0.24, -0.1]],
+        [44, 9, 6.0, [0, 0.24, -0.1]],
+      ],
+    },
+  },
+  stepup: {
+    titulo: "Step ups",
+    musculos: "GLÚTEO · CUÁDRICEPS",
+    m: { uGlu: 1, uQua: 1 },
+    ini: 0,
+    s1: {
+      h: "El pie entero sobre el cajón",
+      d: "Alto como tu rodilla, o un poco menos",
+      cam: [
+        [62, 8, 6.4, [0, 0.92, 0.2]],
+        [74, 6, 6.1, [0, 0.9, 0.2]],
+      ],
+      p: [0, 0],
+      marcas: "stepup1",
+    },
+    s2: {
+      h: "Trabaja la pierna de arriba",
+      d: "La otra acompaña, sin empujar",
+      cam: [
+        [80, 5, 7.0, [0, 1.12, 0.16]],
+        [88, 5, 7.0, [0, 1.12, 0.16]],
+      ],
+      p: [0, 1],
+      marcas: "stepup2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "el torso apenas inclinado", 1],
+        ["b", "Bajá", "frenando, sin dejarte caer", 3],
+      ],
+      cam: [
+        [112, 8, 7.5, [0, 1.09, 0.16]],
+        [126, 9, 7.5, [0, 1.09, 0.16]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "8-10",
+      serl: "series × repeticiones por pierna",
+      datos: [
+        ["Descanso", "90 s - 2 min"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "1-3"],
+      ],
+      cam: [
+        [54, 9, 8.0, [0, 1.03, 0.16]],
+        [42, 9, 8.0, [0, 1.03, 0.16]],
+      ],
+    },
+  },
+  curlsentado: {
+    titulo: "Curl de piernas sentado",
+    musculos: "ISQUIOS",
+    m: { uHam: 1, uGas: 0.35 },
+    ini: 0,
+    s1: {
+      h: "Rodilla en el eje de la máquina",
+      d: "El rodillo de arriba, firme sobre los muslos",
+      cam: [
+        [58, 5, 6.1, [0, 0.82, 0.36]],
+        [68, 3, 5.9, [0, 0.82, 0.38]],
+      ],
+      p: [0, 0],
+      marcas: "curlsentado1",
+    },
+    s2: {
+      h: "Talones bien atrás",
+      d: "Sin despegar la cadera ni la espalda",
+      cam: [
+        [78, 0, 5.5, [0, 0.82, 0.3]],
+        [84, -2, 5.3, [0, 0.82, 0.28]],
+      ],
+      p: [0, 1],
+      marcas: "curlsentado2",
+    },
+    s3: {
+      fases: [
+        ["a", "Bajá", "los talones, sin envión", 1],
+        ["c", "Apretá", "con los talones atrás", 1],
+        ["b", "Volvé", "hasta casi estirar las piernas", 3],
+      ],
+      cam: [
+        [72, -3, 5.8, [0, 0.86, 0.3]],
+        [58, -4, 5.8, [0, 0.86, 0.3]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "10-12",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [70, 0, 6.4, [0, 0.76, 0.34]],
+        [58, 0, 6.4, [0, 0.76, 0.34]],
+      ],
+    },
+  },
+  talonhack: {
+    titulo: "Elevación de talones en hack",
+    musculos: "GEMELO · SÓLEO",
+    m: { uGas: 1, uSol: 0.6 },
+    ini: 0,
+    s1: {
+      h: "La punta del pie en el borde",
+      d: "Con la rodilla casi estirada trabaja más el gemelo",
+      cam: [
+        [82, 5, 6.3, [0, 1.04, -0.02]],
+        [92, 4, 5.6, [0, 0.94, 0.1]],
+      ],
+      p: [0.36, 0.36],
+      marcas: "talonhack1",
+    },
+    s2: {
+      h: "Dejá caer el talón",
+      d: "Abajo del borde es donde más estira",
+      cam: [
+        [98, 3, 4.0, [0, 0.62, 0.34]],
+        [106, 3, 3.8, [0, 0.6, 0.36]],
+      ],
+      p: [0.36, 0],
+      marcas: "talonhack2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "lo más alto que puedas", 1],
+        ["c", "Apretá", "arriba, sin rebotar", 1],
+        ["b", "Bajá", "hasta sentir que estira", 3],
+      ],
+      cam: [
+        [118, 5, 4.6, [0, 0.78, 0.2]],
+        [130, 6, 4.6, [0, 0.78, 0.2]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "10-12",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [72, 8, 7.0, [0, 1.0, -0.06]],
+        [58, 9, 7.0, [0, 1.0, -0.06]],
+      ],
+    },
+  },
+  plancha: {
+    titulo: "Plancha lateral",
+    musculos: "OBLICUOS · ABDOMEN",
+    m: { uObl: 1, uAbs: 0.45, uAbd: 0.7 },
+    ini: 0,
+    s1: {
+      h: "Codo debajo del hombro",
+      d: "Un pie arriba del otro, piernas estiradas",
+      cam: [
+        [44, 8, 6.0, [0.05, 0.5, 0.95]],
+        [54, 6, 5.9, [0.05, 0.5, 0.95]],
+      ],
+      p: [0, 0],
+      marcas: "plancha1",
+    },
+    s2: {
+      h: "Subí la cadera hasta quedar en línea",
+      d: "Ni hundida, ni rotada hacia adelante",
+      cam: [
+        [66, 5, 7.0, [0.05, 0.56, 0.85]],
+        [74, 4, 7.0, [0.05, 0.56, 0.85]],
+      ],
+      p: [0, 1],
+      marcas: "plancha2",
+    },
+    // Acá no hay repeticiones: sube una vez y se queda arriba hasta el final.
+    s3: {
+      fases: [
+        ["a", "Subí", "la cadera, sin envión", 1, 1],
+        [
+          ...["c", "Aguantá", "respirando, sin que caiga la cadera", 4, null],
+          { hasta: 45, txt: "30-45 s" },
+        ],
+      ],
+      cam: [
+        [54, 6, 6.4, [0.05, 0.58, 0.9]],
+        [40, 7, 6.2, [0.05, 0.58, 0.95]],
+      ],
+    },
+    s4: {
+      p0: 1,
+      series: "3",
+      reps: "30-45",
+      serl: "series × segundos por lado",
+      datos: [
+        ["Descanso", "60 s"],
+        ["Cortá si", "se cae la cadera"],
+      ],
+      cam: [
+        [46, 8, 6.9, [0.05, 0.42, 0.9]],
+        [60, 8, 6.9, [0.05, 0.42, 0.9]],
+      ],
+    },
+  },
 };

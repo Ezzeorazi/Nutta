@@ -945,4 +945,132 @@ export const MARCAS = {
       tag(p(k.elR), "Codo pegado", W, w, { dx: -10, dy: 170 })
     );
   },
+  puente1({ k, w, proj: p }) {
+    const a = [0.1, k.bar[1] + 0.04, k.bar[2]],
+      e = [0.1, 0.05, k.shL[2] + 0.04];
+    return (
+      dot(p, a, V, w, 17) +
+      tag(p(a), "Almohadilla", V, w, { dx: -150, dy: -270 }) +
+      dot(p, e, W, w, 13) +
+      tag(p(e), "Espalda alta apoyada", W, w, { dx: -60, dy: 210 })
+    );
+  },
+  puente2({ k, w, proj: p }) {
+    return (
+      ln(p, k.shL, k.hipL, V, w, "", 11) +
+      ln(p, k.hipL, k.kneeL, V, w, "", 11) +
+      dot(p, k.shL, V, w) +
+      dot(p, k.hipL, V, w, 16) +
+      dot(p, k.kneeL, V, w) +
+      ln(p, k.kneeL, [k.kneeL[0], 0.02, k.kneeL[2]], W, w, "2 18", 7) +
+      tag(p(k.hipL), "En línea", V, w, { dx: -20, dy: -330 }) +
+      tag(p(k.ankL), "Canilla vertical", W, w, { dx: 60, dy: 150 })
+    );
+  },
+  stepup1({ k, w, proj: p }) {
+    const y = k.cajon + 0.008,
+      x = k.ankL[0] + 0.048,
+      a = [x, y, k.ankL[2] - 0.075],
+      b = [x, y, k.ankL[2] + 0.2];
+    return (
+      ln(p, a, b, V, w, "", 12) +
+      dot(p, a, V, w) +
+      dot(p, b, V, w) +
+      tag(p(mid(a, b)), "Pie entero", V, w, { dx: 20, dy: 230 })
+    );
+  },
+  stepup2({ k, w, proj: p }) {
+    return (
+      ln(p, k.hipL, k.kneeL, V, w, "", 11) +
+      ln(p, k.kneeL, k.ankL, V, w, "", 11) +
+      dot(p, k.hipL, V, w) +
+      dot(p, k.kneeL, V, w, 16) +
+      dot(p, k.ankL, V, w) +
+      tag(p(k.kneeL), "Empuja esta", V, w, { dx: -240, dy: -40 }) +
+      tag(p(mid(k.kneeR, k.ankR)), "Esta no", W, w, { dx: 230, dy: 60 })
+    );
+  },
+  curlsentado1({ k, w, proj: p }) {
+    const e = [k.kneeL[0], k.eje[1], k.eje[2]];
+    return (
+      ln(p, [-0.36, e[1], e[2]], [0.24, e[1], e[2]], W, w, "2 18", 7) +
+      ln(p, k.hipL, e, V, w, "", 9) +
+      ln(p, e, k.ankL, V, w, "", 9) +
+      dot(p, k.hipL, V, w, 11) +
+      dot(p, k.ankL, V, w, 11) +
+      dot(p, e, V, w, 19) +
+      tag(p(e), "Rodilla en el eje", V, w, { dx: 40, dy: 260 })
+    );
+  },
+  curlsentado2({ k, w, proj: p }) {
+    // el recorrido de la canilla, desde casi estirada hasta donde esté
+    const r = k.kneeL,
+      g = (12 * Math.PI) / 180,
+      d = sub(k.ankL, r),
+      f = arc(
+        p,
+        r,
+        [0, -Math.sin(g), Math.cos(g)],
+        [0, d[1], d[2]],
+        0.36,
+        V,
+        w,
+      );
+    return (
+      f.s +
+      ln(p, r, k.ankL, V, w, "", 10) +
+      dot(p, r, V, w) +
+      dot(p, k.ankL, V, w) +
+      tag(p(k.ankL), "Talones atrás", V, w, { dx: 210, dy: 130 })
+    );
+  },
+  talonhack1({ k, w, proj: p }) {
+    const a = add(k.apoyo, [0.19, 0.01, 0.02]);
+    return (
+      dot(p, a, V, w, 17) +
+      tag(p(a), "Punta en el borde", V, w, { dx: 420, dy: 70 }) +
+      dot(p, k.kneeL, W, w) +
+      tag(p(k.kneeL), "Casi estirada", W, w, { dx: -250, dy: -90 })
+    );
+  },
+  talonhack2({ k, w, proj: p }) {
+    const g = (k.plat * Math.PI) / 180,
+      d = [0, Math.sin(g), Math.cos(g)],
+      o = add(k.apoyo, [0.2, 0.006, 0]),
+      t = [0.2, k.ankL[1] - 0.06, k.ankL[2] - 0.13];
+    return (
+      ln(p, add(o, d, 0.2), add(o, d, -0.34), W, w, "2 18", 7) +
+      flecha(p, add(t, [0, 0.12, 0]), add(t, [0, -0.06, 0]), V, w) +
+      tag(p(add(t, [0, -0.06, 0])), "Bien abajo", V, w, {
+        dx: 40,
+        dy: 80,
+        lead: false,
+      })
+    );
+  },
+  plancha1({ k, w, proj: p }) {
+    const s = k.shR,
+      e = [s[0], k.codo[1] - 0.02, k.codo[2]];
+    return (
+      ln(p, s, e, V, w, "", 11) +
+      dot(p, s, V, w) +
+      dot(p, e, V, w, 16) +
+      tag(p(e), "Codo", V, w, { dx: -60, dy: 170 })
+    );
+  },
+  plancha2({ k, w, proj: p }) {
+    const s = mid(k.shL, k.shR),
+      h = mid(k.hipL, k.hipR),
+      a = mid(k.ankL, k.ankR),
+      c = add(h, [0.1, -0.33, 0]);
+    return (
+      ln(p, a, h, V, w, "", 11) +
+      ln(p, h, s, V, w, "", 11) +
+      dot(p, a, V, w) +
+      dot(p, h, V, w, 16) +
+      dot(p, s, V, w) +
+      flecha(p, c, add(c, [0, 0.17, 0]), W, w) +
+      tag(p(h), "En línea", V, w, { dx: 90, dy: -230 })
+    );
+  },
 };
