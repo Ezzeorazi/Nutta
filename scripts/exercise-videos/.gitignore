@@ -1,0 +1,14 @@
+# Todo lo que se baja o se genera: se rehace con preparar.sh y hacer.sh.
+node_modules/
+package-lock.json
+__pycache__/
+modelos/
+voz/
+audio/
+cuadros/
+hojas/
+web/three
+web/fonts/
+web/*.v
+web/*.json
+web/rest.*

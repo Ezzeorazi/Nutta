@@ -1,0 +1,51 @@
+"""Duración de cada escena según la voz ya grabada → web/tiempos.json
+
+Manda la voz: las escenas de texto duran lo que tarda en decirse la frase, y la
+del movimiento dura lo que suma la cadencia, con cada número en su segundo.
+"""
+
+import json
+import subprocess
+
+import soundfile as sf
+
+GUIONES = json.load(open("guiones.json"))
+# Las fases salen del mismo archivo que las muestra, para que no se desfasen.
+LEER = "import('./web/guion.js').then((m) => console.log(JSON.stringify(m.VIDEOS)))"
+VIDEOS = json.loads(subprocess.check_output(["node", "-e", LEER]))
+
+
+def dura(n, k):
+    info = sf.info(f"voz/{n}_{k}.wav")
+    return info.frames / info.samplerate
+
+
+tiempos = {}
+for n, guion in GUIONES.items():
+    dichas = {k for k, _ in guion["voz"]}
+    fases = [(f[0], f[3]) for f in VIDEOS[n]["s3"]["fases"]]
+    largos = [
+        max(2.75, 0.30 + dura(n, "s1") + 0.18),
+        max(3.1, 0.20 + dura(n, "s2") + 0.18),
+        0.30 + sum(s for _, s in fases) + 0.05,
+        max(3.9, 0.12 + dura(n, "s4") + 0.45),
+    ]
+    # Cortes redondeados a un cuadro entero (30 por segundo).
+    cortes = [round(round(sum(largos[:i]) * 30) / 30, 4) for i in range(5)]
+    tempo0 = round(cortes[2] + 0.30, 4)
+    voz = [("s1", 0.30), ("s2", cortes[1] + 0.20)]
+    ticks = []
+    t = tempo0
+    for k, segundos in fases:
+        if k in dichas:
+            libre = voz[-1][1] + dura(n, voz[-1][0]) + 0.05
+            voz.append((k, round(max(t + 0.03, libre), 3)))
+        ticks += [(round(t + i, 3), i == 0) for i in range(segundos)]
+        t += segundos
+    voz.append(("s4", cortes[3] + 0.12))
+    tiempos[n] = dict(
+        escenas=[[cortes[i], cortes[i + 1]] for i in range(4)], tempo0=tempo0, voz=voz, ticks=ticks
+    )
+    pisadas = [a for (a, ta), (_, tb) in zip(voz, voz[1:]) if ta + dura(n, a) > tb + 0.02]
+    print(n, cortes[-1], "s", f"— se pisan: {pisadas}" if pisadas else "")
+json.dump(tiempos, open("web/tiempos.json", "w"))

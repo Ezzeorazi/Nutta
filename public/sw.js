@@ -68,6 +68,9 @@ self.addEventListener("fetch", (event) => {
   // Solo mismo origen; nunca cachear las rutas de API (datos frescos).
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
+  // Los videos los pide el navegador por partes (Range) y Safari no los
+  // reproduce si le contesta el cache con el archivo entero.
+  if (url.pathname.startsWith("/videos/")) return;
 
   // La página (HTML) va primero a la red: con cache-first, cada deploy se veía
   // recién en la SEGUNDA apertura (y en el celular, con la app viva en segundo

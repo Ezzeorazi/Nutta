@@ -178,6 +178,7 @@ Los **5 tabs**:
   - Ya cumpliste los 5 días → 🧘 **recuperación activa** (cardio suave + core/movilidad).
   - Ya entrenaste hoy → ✅ confirmación.
 - Los grupos musculares se detectan con los **músculos reales** del dataset (mapa `exercise-groups.json`), con fallback a regex para nombres libres. Los ejercicios sugeridos por grupo salen de `exercise-by-group.json` (priorizados: compuestos + pesos libres + básicos icónicos, con variedad).
+- **Video de técnica** (▶ sobre la foto, en la rutina): una animación propia de ~15 s en vertical que muestra la posición, qué hacen los brazos, la cadencia segundo a segundo y las series × reps, con voz. Por ahora está el **lunes** (Empuje A). Los archivos están en [`public/videos/`](../public/videos), el mapa en [`exerciseVideos.ts`](../src/lib/exerciseVideos.ts) y el reproductor en [`ExerciseVideoSheet.tsx`](../src/components/ExerciseVideoSheet.tsx). A diferencia de las fotos, **necesitan conexión**: el service worker los deja pasar porque el navegador los pide por partes (Range) y Safari no los reproduce si se los contesta el cache. Se generan con [`scripts/exercise-videos`](../scripts/exercise-videos/README.md); como las series y reps van dichas y escritas, si cambia el plan hay que rehacerlos.
 - Desde el chat, frases como *"press banca 4x8 con 60"* se cargan como series de fuerza y se normalizan al nombre canónico de RepDB.
 - Lógica en [`src/lib/gym.ts`](../src/lib/gym.ts); catálogo y matcher en [`src/lib/exerciseDb.ts`](../src/lib/exerciseDb.ts); UI en [`GymTab.tsx`](../src/components/GymTab.tsx).
 
@@ -333,6 +334,7 @@ src/
 │  ├─ GymTab.tsx          Tab "Gym" (fuerza, PR, volumen, progresión)
 │  ├─ ExercisePickerSheet.tsx  Buscador visual de ejercicios por grupo
 │  ├─ ExerciseImage.tsx    Miniatura del ejercicio (foto RepDB + fallback emoji)
+│  ├─ ExerciseVideoSheet.tsx Video de técnica del ejercicio
 │  ├─ AchievementsCard.tsx Rachas y logros
 │  ├─ MetasPanel.tsx       Metas personalizadas (customGoals)
 │  ├─ ExportPanel.tsx      Exportación CSV/PDF

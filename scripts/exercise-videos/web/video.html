@@ -1,0 +1,461 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./three/build/three.module.js",
+          "three/addons/": "./three/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      @font-face {
+        font-family: Geist;
+        src: url(fonts/Geist-Variable.woff2);
+        font-weight: 100 900;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 1080px;
+        height: 1920px;
+        background: #0b0f0d;
+        overflow: hidden;
+        font-family: Geist;
+        color: #eef5f0;
+        position: relative;
+      }
+      canvas,
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+      }
+      .sh {
+        position: absolute;
+        left: 0;
+        right: 0;
+      }
+      .sh.t {
+        top: 0;
+        height: 470px;
+        background: linear-gradient(#070a08f2 20%, #070a0800);
+      }
+      .sh.b {
+        bottom: 0;
+        height: 760px;
+        background: linear-gradient(#070a0800, #070a08f0 52%);
+      }
+      #bar {
+        position: absolute;
+        top: 56px;
+        left: 56px;
+        right: 56px;
+        display: flex;
+        gap: 12px;
+      }
+      #bar i {
+        flex: 1;
+        height: 9px;
+        border-radius: 9px;
+        background: #ffffff2b;
+        overflow: hidden;
+      }
+      #bar i b {
+        display: block;
+        height: 100%;
+        background: #22c55e;
+        border-radius: 9px;
+        width: 0;
+      }
+      #mus {
+        position: absolute;
+        top: 104px;
+        left: 56px;
+        font-size: 35px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: #ff8a45;
+      }
+      #tit {
+        position: absolute;
+        top: 152px;
+        left: 56px;
+        right: 56px;
+        font-size: 84px;
+        line-height: 1.02;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+      .esc {
+        position: absolute;
+        left: 56px;
+        right: 56px;
+        bottom: 112px;
+      }
+      .esc h2 {
+        font-size: 80px;
+        line-height: 1.04;
+        font-weight: 800;
+        letter-spacing: -0.032em;
+        text-wrap: balance;
+      }
+      .esc p {
+        margin-top: 22px;
+        font-size: 46px;
+        line-height: 1.24;
+        color: #b9c9c0;
+        font-weight: 500;
+        text-wrap: balance;
+      }
+      #fase {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      #fase .w {
+        font-size: 138px;
+        font-weight: 850;
+        letter-spacing: -0.045em;
+        line-height: 0.95;
+      }
+      #fase .n {
+        font-size: 210px;
+        font-weight: 850;
+        line-height: 0.8;
+        letter-spacing: -0.05em;
+        color: #22c55e;
+        font-variant-numeric: tabular-nums;
+      }
+      #fase .n small {
+        font-size: 78px;
+        letter-spacing: 0;
+        margin-left: 10px;
+      }
+      #fd {
+        margin-top: 24px;
+        font-size: 48px;
+        color: #b9c9c0;
+        font-weight: 500;
+      }
+      #tm {
+        display: flex;
+        gap: 12px;
+        margin-top: 40px;
+      }
+      #tm div {
+        position: relative;
+        height: 74px;
+        border-radius: 18px;
+        background: #ffffff1c;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        font-size: 37px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      #tm b {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        background: #16a34a;
+        width: 0;
+      }
+      #tm span {
+        position: relative;
+      }
+      #ser {
+        white-space: nowrap;
+        display: flex;
+        align-items: baseline;
+        gap: 26px;
+        font-weight: 850;
+        letter-spacing: -0.05em;
+        line-height: 0.86;
+      }
+      #ser .a {
+        font-size: 270px;
+      }
+      #ser .x {
+        font-size: 140px;
+        color: #22c55e;
+      }
+      #serl {
+        display: flex;
+        margin-top: 24px;
+        font-size: 42px;
+        color: #b9c9c0;
+        font-weight: 600;
+      }
+      #dat {
+        margin-top: 40px;
+        display: flex;
+        gap: 16px;
+      }
+      #dat div {
+        flex: 1 1 auto;
+        background: #ffffff17;
+        border-radius: 24px;
+        padding: 24px 26px;
+      }
+      #dat small {
+        display: block;
+        font-size: 33px;
+        color: #a9bbb1;
+        font-weight: 600;
+      }
+      #dat strong {
+        display: block;
+        margin-top: 6px;
+        font-size: 44px;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c" width="1080" height="1920"></canvas>
+    <div class="sh t"></div>
+    <div class="sh b"></div>
+    <svg id="g" viewBox="0 0 1080 1920"></svg>
+    <div id="bar">
+      <i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i>
+    </div>
+    <div id="mus"></div>
+    <div id="tit"></div>
+    <div class="esc" id="e1">
+      <h2></h2>
+      <p></p>
+    </div>
+    <div class="esc" id="e2">
+      <h2></h2>
+      <p></p>
+    </div>
+    <div class="esc" id="e3">
+      <div id="fase"><span class="w"></span><span class="n"></span></div>
+      <div id="fd"></div>
+      <div id="tm"></div>
+    </div>
+    <div class="esc" id="e4">
+      <div id="ser">
+        <span class="a" id="sa"></span><span class="x">×</span
+        ><span class="a" id="sb"></span>
+      </div>
+      <div id="serl"></div>
+      <div id="dat"></div>
+    </div>
+    <script type="module">
+      import { makeStudio } from "./studio.js";
+      import { VIDEOS } from "./guion.js";
+      import { MARCAS } from "./marcas.js";
+      const q = new URLSearchParams(location.search),
+        n = q.get("n"),
+        v = VIDEOS[n],
+        T = await (await fetch("tiempos.json")).json(),
+        tm = T[n],
+        $ = (i) => document.getElementById(i);
+      const S = await makeStudio($("c"), 1080, 1920, n),
+        { THREE } = S;
+      S.cam.fov = 30;
+      S.cam.setViewOffset(1080, 1920, 0, v.off ?? 70, 1080, 1920);
+      $("mus").textContent = v.musculos;
+      $("tit").textContent = v.titulo;
+      for (const k of [1, 2]) {
+        $("e" + k).children[0].textContent = v["s" + k].h;
+        $("e" + k).children[1].textContent = v["s" + k].d;
+      }
+      $("sa").textContent = v.s4.series;
+      $("sb").textContent = v.s4.reps;
+      if (v.s4.reps.length > 4) $("ser").style.zoom = 0.88;
+      $("serl").textContent = "series × repeticiones";
+      $("dat").innerHTML = v.s4.datos
+        .map((d) => `<div><small>${d[0]}</small><strong>${d[1]}</strong></div>`)
+        .join("");
+      const F = v.s3.fases;
+      $("tm").innerHTML = F.map(
+        (f) =>
+          `<div style="flex:${f[3]}"><b></b><span${f[3] < 2 ? ' style="font-size:32px;letter-spacing:-.02em"' : ""}>${f[1]} ${f[3]} s</span></div>`,
+      ).join("");
+      await document.fonts.load("800 80px Geist");
+      await document.fonts.ready;
+      const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
+        ss = (a, b, x) => {
+          x = cl((x - a) / (b - a));
+          return x * x * (3 - 2 * x);
+        },
+        io = (x) => {
+          x = cl(x);
+          return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        },
+        mix = (a, b, t) => a + (b - a) * t;
+      const B = tm.escenas,
+        END = B[3][1],
+        otro = v.ini ? 0 : 1,
+        esc = (t) => (t < B[1][0] ? 0 : t < B[2][0] ? 1 : t < B[3][0] ? 2 : 3);
+      // recorrido: ida lenta y controlada, vuelta explosiva
+      function recorrido(fases, u) {
+        let p = v.ini,
+          a = Math.max(0, u);
+        for (const f of fases) {
+          const d = f[3],
+            go = f[0] == "c" ? p : p === v.ini ? otro : v.ini;
+          if (a < d) {
+            if (f[0] == "c") return p;
+            const x = a / d;
+            const e =
+              f[0] == "a"
+                ? x < 0.5
+                  ? 0.5 * Math.pow(2 * x, 1.7)
+                  : 1 - 0.5 * Math.pow(2 - 2 * x, 2.1)
+                : x - ((0.1 * Math.sin(2 * Math.PI * x)) / (2 * Math.PI)) * 2;
+            return mix(p, go, e);
+          }
+          a -= d;
+          if (f[0] != "c") p = go;
+        }
+        return p;
+      }
+      const durF = F.reduce((s, f) => s + f[3], 0);
+      function P(t) {
+        const i = esc(t),
+          [a, b] = B[i];
+        if (i == 0) {
+          const [x, y] = v.s1.p;
+          return mix(x, y, ss(a + 0.5, a + 1.6, t));
+        }
+        if (i == 1) {
+          const [x, y] = v.s2.p;
+          const back = ss(b - 0.62, b, t);
+          return mix(mix(x, y, ss(a + 0.1, a + 1.35, t)), v.ini, back);
+        }
+        if (i == 2) return recorrido(F, t - tm.tempo0);
+        const k = durF / (b - a - 0.35);
+        return recorrido(F, cl((t - a - 0.1) * k, 0, durF));
+      }
+      const sph = (c) => {
+        const [az, el, d, o] = c,
+          a = (az * Math.PI) / 180,
+          e = (el * Math.PI) / 180;
+        return { o, az, el, d };
+      };
+      function camAt(i, t) {
+        const [a, b] = B[i],
+          c = v["s" + (i + 1)].cam,
+          u = cl((t - a) / (b - a));
+        const m = (x, y) => mix(x, y, u);
+        return [
+          m(c[0][0], c[1][0]),
+          m(c[0][1], c[1][1]),
+          m(c[0][2], c[1][2]),
+          c[0][3].map((x, k) => m(x, c[1][3][k])),
+        ];
+      }
+      function cam(t) {
+        const i = esc(t);
+        let c = camAt(i, t);
+        const TR = 0.62;
+        if (i > 0 && t < B[i][0] + TR) {
+          const w = io(((t - B[i][0]) / TR) * 0.5 + 0.5),
+            o = camAt(i - 1, Math.min(t, B[i - 1][1]));
+          c = c.map((x, k) =>
+            k < 3 ? mix(o[k], x, w) : x.map((y, j) => mix(o[3][j], y, w)),
+          );
+        } else if (i < 3 && t > B[i][1] - TR) {
+          const w = io(((t - B[i][1] + TR) / TR) * 0.5),
+            o = camAt(i + 1, B[i + 1][0]);
+          c = c.map((x, k) =>
+            k < 3 ? mix(x, o[k], w) : x.map((y, j) => mix(y, o[3][j], w)),
+          );
+        }
+        const a = (c[0] * Math.PI) / 180,
+          e = (c[1] * Math.PI) / 180,
+          d = c[2] * 0.93;
+        S.cam.position.set(
+          c[3][0] + Math.sin(a) * Math.cos(e) * d,
+          c[3][1] + Math.sin(e) * d,
+          c[3][2] + Math.cos(a) * Math.cos(e) * d,
+        );
+        S.cam.lookAt(...c[3]);
+        S.cam.updateMatrixWorld();
+        S.cam.updateProjectionMatrix();
+        S.light(new THREE.Vector3(...c[3]), a * 0.55);
+      }
+      const proj = (p) => {
+        const u = new THREE.Vector3(...p).project(S.cam);
+        return [(u.x + 1) * 540, (1 - u.y) * 960];
+      };
+      const show = (el, o, dy = 0) => {
+        el.style.opacity = o;
+        el.style.transform = `translateY(${dy}px)`;
+      };
+      window.seek = (t) => {
+        const i = esc(t);
+        cam(t);
+        const p = P(t),
+          k = S.pose(p);
+        const on = ss(0.15, 0.9, t),
+          beat = 0.5 + 0.5 * Math.sin(t * 4.2);
+        let esf = 1;
+        if (i == 2) {
+          const x = t - tm.tempo0;
+          esf = 0.8 + 0.2 * ss(0, 0.5, x);
+        }
+        for (const m in v.m) S.u[m].value = v.m[m] * on * esf;
+        S.u.uPulse.value = 0.35 + 0.4 * beat;
+        S.render();
+        [...$("bar").children].forEach(
+          (e, j) =>
+            (e.firstChild.style.width =
+              100 * cl((t - B[j][0]) / (B[j][1] - B[j][0])) + "%"),
+        );
+        for (let j = 0; j < 4; j++) {
+          const [a, b] = B[j],
+            inn = j ? ss(a + 0.02, a + 0.34, t) : 1,
+            out = j < 3 ? 1 - ss(b - 0.22, b - 0.02, t) : 1;
+          show($("e" + (j + 1)), inn * out, (1 - inn) * 34);
+        }
+        if (i == 2) {
+          let u = cl(t - tm.tempo0, 0, durF - 1e-4),
+            a = 0,
+            f = 0;
+          while (u >= a + F[f][3]) {
+            a += F[f][3];
+            f++;
+          }
+          $("fase").children[0].textContent = F[f][1];
+          $("fase").children[1].innerHTML =
+            (F[f][3] > 1 ? Math.floor(u - a) + 1 : F[f][3]) +
+            "<small>s</small>";
+          $("fd").textContent = F[f][2];
+          let c = 0;
+          [...$("tm").children].forEach((e, j) => {
+            e.firstChild.style.width = 100 * cl((u - c) / F[j][3]) + "%";
+            c += F[j][3];
+          });
+        }
+        let svg = "";
+        for (const j of [0, 1]) {
+          const [a, b] = B[j];
+          if (t < a || t >= b) continue;
+          const w = cl((t - a - (j ? 1.0 : 0.55)) / 0.5),
+            o = 1 - ss(b - 0.42 - (j ? 0.2 : 0), b - 0.12 - (j ? 0.2 : 0), t);
+          if (w > 0 && o > 0)
+            svg = `<g opacity="${o}">${MARCAS[v["s" + (j + 1)].marcas]({ k, p, w, proj, THREE })}</g>`;
+        }
+        $("g").innerHTML = svg;
+        return END;
+      };
+      window.D = END;
+      window.done = 1;
+    </script>
+  </body>
+</html>
