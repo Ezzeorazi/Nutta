@@ -806,4 +806,143 @@ export const MARCAS = {
       ln(p, k.elL, k.wrL, W, w, "2 18", 6)
     );
   },
+  jalonv1({ k, w, proj: p }) {
+    return (
+      ln(p, k.shL, k.elL, V, w, "", 10) +
+      ln(p, k.elL, k.wrL, V, w, "", 10) +
+      dot(p, k.shL, V, w, 11) +
+      dot(p, k.wrL, V, w, 11) +
+      tag(p(k.wrL), "Brazos estirados", V, w, { dx: 330, dy: -40 }) +
+      tag(p([0.2, k.muslo + 0.05, 0.27]), "Muslos trabados", W, w, {
+        dx: -60,
+        dy: 260,
+      })
+    );
+  },
+  jalonv2({ k, w, proj: p }) {
+    return (
+      ln(p, k.shL, k.elL, V, w, "", 11) +
+      dot(p, k.shL, V, w) +
+      dot(p, k.elL, V, w, 17) +
+      flecha(
+        p,
+        add(k.elL, [0, -0.07, 0]),
+        add(k.elL, [0, -0.25, -0.04]),
+        V,
+        w,
+      ) +
+      tag(p(k.elL), "Codo abajo", V, w, { dx: 250, dy: 60, lead: false }) +
+      tag(p(k.man), "Arriba del pecho", W, w, { dx: -190, dy: -120 })
+    );
+  },
+  remopecho1({ k, w, proj: p }) {
+    const g = (k.cae * Math.PI) / 180,
+      t = [0, Math.cos(g), Math.sin(g)],
+      c = [0, -Math.sin(g), Math.cos(g)],
+      m = k.hip[1] * t[1] + k.hip[2] * t[2],
+      en = (l) => t.map((v, i) => v * (m + l) + c[i] * (k.pecho + 0.034)),
+      h = add(en(-0.03), [0.14, 0, 0]),
+      e = add(en(0.6), [0.14, 0, 0]),
+      f = [0, 0, 1];
+    return (
+      ln(p, h, add(h, f, 0.56), W, w, "2 18", 6) +
+      arc(p, h, f, t, 0.32, V, w).s +
+      ln(p, h, e, V, w, "", 10) +
+      dot(p, h, V, w) +
+      dot(p, e, V, w) +
+      tag(p(h), "30-45°", V, w, { dx: 30, dy: 95, lead: false })
+    );
+  },
+  remopecho2({ k, w, proj: p }) {
+    return (
+      ln(p, k.shL, k.elL, V, w, "", 11) +
+      dot(p, k.shL, V, w) +
+      dot(p, k.elL, V, w, 17) +
+      tag(p(k.elL), "Codo a la cadera", V, w, { dx: 60, dy: -190 })
+    );
+  },
+  pullover1({ k, w, proj: p }) {
+    return (
+      dot(p, k.mL, V, w) +
+      dot(p, k.mR, V, w) +
+      tag(p(k.mL), "Palmas acá", V, w, { dx: -290, dy: -30 })
+    );
+  },
+  pullover2({ k, w, proj: p }) {
+    return (
+      ln(p, k.shL, k.elL, V, w, "", 10) +
+      ln(p, k.elL, k.wrL, V, w, "", 10) +
+      dot(p, k.shL, V, w, 11) +
+      dot(p, k.elL, V, w) +
+      dot(p, k.wrL, V, w, 11) +
+      tag(p(k.elL), "Codo fijo", V, w, { dx: -40, dy: -210 })
+    );
+  },
+  facepull1({ k, w, proj: p }) {
+    const y = k.headC[1] - 0.02;
+    return (
+      ln(p, [0, y, k.headC[2] + 0.12], k.polea, W, w, "2 18", 6) +
+      dot(p, k.polea, V, w, 17) +
+      tag(p(k.polea), "Polea", V, w, { dx: 30, dy: -130 })
+    );
+  },
+  facepull2({ k, w, proj: p }) {
+    let s = "";
+    for (const [sh, el, wr] of [
+      [k.shL, k.elL, k.wrL],
+      [k.shR, k.elR, k.wrR],
+    ])
+      s +=
+        ln(p, sh, el, V, w, "", 10) +
+        ln(p, el, wr, V, w, "", 10) +
+        dot(p, sh, V, w, 11) +
+        dot(p, el, V, w, 16);
+    return (
+      s +
+      tag(p(k.elR), "Codo alto", V, w, { dx: -30, dy: 170 }) +
+      tag(p(k.manR[0]), "Al lado de la oreja", W, w, { dx: -10, dy: -170 })
+    );
+  },
+  curlcable1({ k, w, proj: p }) {
+    return (
+      ln(p, k.shL, k.elL, V, w, "", 11) +
+      dot(p, k.shL, V, w) +
+      dot(p, k.elL, V, w, 17) +
+      tag(p(k.elL), "Codo quieto", V, w, { dx: 190, dy: 60 }) +
+      dot(p, k.polea, W, w, 15) +
+      tag(p(k.polea), "Polea abajo", W, w, { dx: 190, dy: -60 })
+    );
+  },
+  curlcable2({ k, w, proj: p }) {
+    const e = k.elL,
+      a = arc(p, e, [0, -1, 0], sub(k.wrL, e), 0.16, V, w);
+    return (
+      a.s +
+      ln(p, k.shL, e, W, w, "2 18", 6) +
+      ln(p, e, k.wrL, V, w, "", 11) +
+      dot(p, e, V, w, 17) +
+      dot(p, k.wrL, V, w) +
+      tag(p(e), "Codo quieto", V, w, { dx: 120, dy: 190 })
+    );
+  },
+  cruzado1({ k, w, proj: p }) {
+    const [m, eje] = k.dbR;
+    return (
+      ln(p, k.shR, k.elR, V, w, "", 11) +
+      dot(p, k.shR, V, w) +
+      dot(p, k.elR, V, w) +
+      flecha(p, add(m, eje, 0.15), add(m, eje, 0.32), W, w) +
+      tag(p(add(m, eje, 0.32)), "Pulgar adelante", W, w, { dx: 130, dy: 90 })
+    );
+  },
+  cruzado2({ k, w, proj: p }) {
+    const m = k.dbR[0];
+    return (
+      ln(p, k.elR, k.wrR, V, w, "", 11) +
+      dot(p, k.elR, V, w, 17) +
+      flecha(p, add(m, [0.05, 0.03, 0.05]), add(k.shL, [0, 0.0, 0.1]), V, w) +
+      tag(p(k.shL), "Hacia acá", V, w, { dx: 60, dy: -150 }) +
+      tag(p(k.elR), "Codo pegado", W, w, { dx: -10, dy: 170 })
+    );
+  },
 };

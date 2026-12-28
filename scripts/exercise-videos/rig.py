@@ -102,7 +102,7 @@ class Rig:
         # las zapatillas van a continuación del cuerpo, en la misma malla
         s.zap, t, color = zapatos.modelo()
         at = np.zeros((len(color), s.attr.shape[1]))
-        at[:, 7], at[:, 11], at[:, 23] = 1, color, np.sign(s.zap[:, 0])
+        at[:, 11], at[:, 23] = color, np.sign(s.zap[:, 0])
         s.T = np.r_[s.T, t + len(s.H)]
         s.attr = np.r_[s.attr, at]
         s.fn = np.r_[s.fn, np.zeros((len(at), 3))]
@@ -311,6 +311,21 @@ class Rig:
         db = (bc - np.abs(th - 92)) * b
         db = np.minimum(db, np.minimum(t - 0.05, 0.268 - t))
         db = np.where(arm, np.minimum(db, -ds), -1)
+        # antebrazo del lado del pulgar (braquiorradial): nace arriba del codo y se afina a la muñeca
+        Wr = s.head[s.ix["wrist.L"]]
+        fa = nz(Wr - E)
+        r4 = Hm - E
+        ta = r4 @ fa
+        ca = r4 - ta[:, None] * fa
+        pulgar = nz(np.array([-0.46, 0.55, 0.70]) - (np.array([-0.46, 0.55, 0.70]) @ fa) * fa)
+        dorso = np.array([0.76, 0.65, 0]) - (np.array([0.76, 0.65, 0]) @ fa) * fa
+        dorso = nz(dorso - (dorso @ pulgar) * pulgar)
+        an_ = np.degrees(np.arctan2(ca @ dorso, ca @ pulgar))
+        ran = np.linalg.norm(ca, axis=1)
+        wa = np.interp(ta, [-0.05, 0.0, 0.05, 0.10, 0.16, 0.21], [8, 30, 46, 40, 22, 6])
+        dan = (wa - np.abs(an_ - np.interp(ta, [-0.05, 0.05, 0.2], [40, 18, 0]))) * np.radians(1)
+        dan = np.minimum(dan * np.maximum(ran, 0.022), np.minimum(ta + 0.05, 0.215 - ta))
+        dan = np.where((ax > 0.3) & (ran < 0.085), np.minimum(np.minimum(dan, -db), -dt), -1)
         # espalda: el dorsal se mide por ángulo alrededor del torso, porque da la
         # vuelta hasta el costado; el trapecio, de frente, porque es casi plano
         brazo = [i for i, n in enumerate(s.names) if n.startswith(("upperarm", "lowerarm", "wrist"))]
@@ -355,7 +370,19 @@ class Rig:
         )
         lat = np.where((brazo < 0.45) & (z < 0.075), np.minimum(np.minimum(lat, -tra), -ds), -1)
         lat = np.minimum(lat, (0.45 - brazo) * 0.06)
-        sd = dict(pec=pec, dant=dant, dlat=dlat, dpos=dpos, tri=dt, abs=ab, obl=ob, lat=lat, tra=tra, bic=db)
+        sd = dict(
+            pec=pec,
+            dant=dant,
+            dlat=dlat,
+            dpos=dpos,
+            tri=dt,
+            abs=ab,
+            obl=ob,
+            lat=lat,
+            tra=tra,
+            bic=db,
+            ant=dan,
+        )
         m = {k: smooth(-0.002, 0.007, v) for k, v in sd.items()}
         # la malla de la espalda es más gruesa: con el mismo borde se veía dentado
         m.update({k: smooth(-0.004, 0.012, sd[k]) for k in ("lat", "tra")})
@@ -441,13 +468,13 @@ class Rig:
             ),
         )
         fib = np.where(m["bic"] > 0.02, np.radians(th) * 8, fib)
+        fib = np.where(m["ant"] > 0.02, np.radians(an_) * 8, fib)
         fib = np.where(m["lat"] > 0.02, np.arctan2(y - 1.44, 0.27 - vuelta) * 24, fib)
         fib = np.where(m["tra"] > 0.02, np.arctan2(y - 1.52, 0.20 - ax) * 24, fib)
         for d, f in fibras:
             fib = np.where(d > 0, f, fib)
         hy = H[:, 1]
         shorts = (ax < 0.29) * 1.0
-        shoes = 0 * hy
         neckr = 0 * hy
         s.fw = np.clip(s.M @ s.faceW, 0, 1)
         s.fn = nz(s.M @ s.faceN)
@@ -460,7 +487,7 @@ class Rig:
                 m["abs"],
                 m["obl"],
                 shorts,
-                shoes,
+                m["ant"],
                 cav,
                 fib,
                 m["dpos"],

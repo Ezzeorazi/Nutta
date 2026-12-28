@@ -3,15 +3,6 @@
 from comun import *
 
 
-def pie_en_punta(P, sd, apoyo, g, giro=0):
-    """Tobillo y pie con la parte de adelante apoyada en `apoyo` y el talón levantado g grados."""
-    R_ = RY(giro) @ RX(g)
-    P.punta[sd] = max(g, 0)
-    # al doblar, la suela se hunde un poco: se compensa para que apoye y no atraviese
-    hunde = V(0, 0.014 * np.sin(np.radians(max(g, 0))), 0)
-    return apoyo + hunde + R_ @ V(0, 0.077, -0.1185), R_
-
-
 # ---------- 1. Hack squat ----------
 def hack(R, p):
     P = Pose(R)

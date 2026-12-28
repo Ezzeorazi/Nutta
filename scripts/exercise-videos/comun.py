@@ -137,3 +137,34 @@ def pierna_a(P, sd, rodilla, tobillo, pie):
 
 
 MUSLO, CANILLA = 0.4738, 0.4649  # largos de la pierna, de articulación a articulación
+
+
+def pie_en_punta(P, sd, apoyo, g, giro=0):
+    """Tobillo y pie con la parte de adelante apoyada en `apoyo` y el talón levantado g grados."""
+    R_ = RY(giro) @ RX(g)
+    P.punta[sd] = max(g, 0)
+    # al doblar, la suela se hunde un poco: se compensa para que apoye y no atraviese
+    hunde = V(0, 0.014 * np.sin(np.radians(max(g, 0))), 0)
+    return apoyo + hunde + R_ @ V(0, 0.077, -0.1185), R_
+
+
+BRAZO = 0.2774  # brazo y antebrazo miden lo mismo
+
+
+def desde(a, b, t):
+    """Dirección intermedia entre a y b, girando a velocidad pareja."""
+    a, b = nz(np.asarray(a, float)), nz(np.asarray(b, float))
+    g = np.arccos(np.clip(a @ b, -1, 1))
+    return a if g < 1e-4 else (np.sin((1 - t) * g) * a + np.sin(t * g) * b) / np.sin(g)
+
+
+def brazo(R, P, sd, u, f, eje, off=(0.60, 0.034), punta=None, curl=(66, 82, 50)):
+    """Brazo por direcciones: `u` del hombro al codo y `f` del codo a la muñeca. Devuelve el agarre."""
+    S = P.at("upperarm01" + sd)
+    E = S + BRAZO * nz(u)
+    W = E + BRAZO * nz(f)
+    punta = nz(f) if punta is None else punta
+    grip = muneca(R, sd, W, eje, punta, off)
+    P.arm(sd, grip, eje, punta, E - (S + W) / 2, off=off)
+    agarra(P, sd, curl=curl)
+    return grip

@@ -1251,4 +1251,306 @@ export const VIDEOS = {
       ],
     },
   },
+  jalonv: {
+    titulo: "Jalón al pecho con barra en V",
+    musculos: "ESPALDA · BÍCEPS",
+    m: { uLat: 1, uTra: 0.6, uBic: 0.6 },
+    ini: 0,
+    off: 40,
+    s1: {
+      h: "Muslos trabados",
+      d: "Brazos estirados y palmas enfrentadas",
+      cam: [
+        [52, 6, 6.6, [0, 1.24, 0.12]],
+        [64, 5, 6.4, [0, 1.24, 0.12]],
+      ],
+      p: [0, 0],
+      marcas: "jalonv1",
+    },
+    s2: {
+      h: "Pensá en bajar los codos",
+      d: "La barra llega a la parte alta del pecho",
+      cam: [
+        [100, 6, 6.0, [0, 1.16, 0.06]],
+        [88, 6, 5.9, [0, 1.16, 0.06]],
+      ],
+      p: [0, 1],
+      marcas: "jalonv2",
+    },
+    s3: {
+      fases: [
+        ["a", "Tirá", "sin tirarte para atrás", 1],
+        ["c", "Apretá", "la espalda, un segundo", 1],
+        ["b", "Subí", "hasta estirar los brazos", 3],
+      ],
+      cam: [
+        [146, 9, 6.6, [0, 1.22, 0.08]],
+        [158, 10, 6.6, [0, 1.22, 0.08]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "8-10",
+      datos: [
+        ["Descanso", "2 min"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [150, 10, 7.4, [0, 1.08, 0.08]],
+        [164, 11, 7.4, [0, 1.08, 0.08]],
+      ],
+    },
+  },
+  remopecho: {
+    titulo: "Remo con apoyo en el pecho",
+    musculos: "ESPALDA · BÍCEPS",
+    m: { uLat: 1, uTra: 0.85, uDpos: 0.5, uBic: 0.5 },
+    ini: 0,
+    s1: {
+      h: "Pecho apoyado en el banco",
+      d: "Entre 30 y 45°: la zona lumbar descansa",
+      cam: [
+        [76, 8, 5.7, [0, 0.8, -0.06]],
+        [88, 7, 5.5, [0, 0.8, -0.06]],
+      ],
+      p: [0, 0],
+      marcas: "remopecho1",
+    },
+    s2: {
+      h: "Codo hacia la cadera",
+      d: "Cerca del cuerpo, sin encoger los hombros",
+      cam: [
+        [96, 12, 5.2, [0, 0.86, -0.12]],
+        [106, 16, 5.1, [0, 0.86, -0.12]],
+      ],
+      p: [0, 1],
+      marcas: "remopecho2",
+    },
+    s3: {
+      fases: [
+        ["a", "Tirá", "sin despegar el pecho", 1],
+        ["c", "Apretá", "juntá las escápulas", 1],
+        ["b", "Bajá", "hasta estirar los brazos", 3],
+      ],
+      cam: [
+        [128, 24, 5.7, [0, 0.8, -0.04]],
+        [142, 28, 5.7, [0, 0.8, -0.04]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "8-10",
+      datos: [
+        ["Descanso", "2 min"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [138, 26, 6.3, [0, 0.7, -0.08]],
+        [154, 30, 6.3, [0, 0.7, -0.08]],
+      ],
+    },
+  },
+  pullover: {
+    titulo: "Pullover con mancuerna",
+    musculos: "ESPALDA · PECHO",
+    m: { uLat: 1, uPec: 0.6 },
+    ini: 0,
+    s1: {
+      h: "Palmas contra el disco",
+      d: "Una sola mancuerna, arriba del pecho",
+      cam: [
+        [58, 14, 5.0, [0, 0.74, -0.5]],
+        [70, 12, 4.9, [0, 0.74, -0.5]],
+      ],
+      p: [0, 0],
+      marcas: "pullover1",
+    },
+    s2: {
+      h: "Llevala detrás de la cabeza",
+      d: "El codo queda siempre igual, apenas doblado",
+      cam: [
+        [80, 9, 5.6, [0, 0.64, -0.62]],
+        [90, 8, 5.5, [0, 0.64, -0.62]],
+      ],
+      p: [0, 1],
+      marcas: "pullover2",
+    },
+    s3: {
+      fases: [
+        ["b", "Bajá", "hasta sentir que estira", 3],
+        ["a", "Subí", "sin arquear la espalda", 1],
+      ],
+      cam: [
+        [70, 12, 5.8, [0, 0.66, -0.56]],
+        [60, 14, 5.8, [0, 0.66, -0.56]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "10-12",
+      datos: [
+        ["Descanso", "90 s"],
+        ["Reserva", "1-2 reps"],
+        ["Tempo", "3-1"],
+      ],
+      cam: [
+        [56, 20, 6.2, [0, 0.52, -0.5]],
+        [42, 23, 6.2, [0, 0.52, -0.5]],
+      ],
+    },
+  },
+  facepull: {
+    titulo: "Face pull en polea",
+    musculos: "HOMBRO POSTERIOR · ESPALDA",
+    m: { uDpos: 1, uTra: 0.8, uDlat: 0.25 },
+    ini: 0,
+    off: 30,
+    s1: {
+      h: "Polea a la altura de la cara",
+      d: "Agarrá la cuerda con los pulgares para arriba",
+      cam: [
+        [66, 6, 7.4, [0, 1.24, 0.6]],
+        [78, 5, 7.2, [0, 1.24, 0.6]],
+      ],
+      p: [0, 0],
+      marcas: "facepull1",
+    },
+    s2: {
+      h: "Abrí la cuerda hacia la cara",
+      d: "Codos altos y manos al lado de las orejas",
+      cam: [
+        [154, 10, 5.6, [0, 1.34, 0.0]],
+        [164, 12, 5.5, [0, 1.34, 0.0]],
+      ],
+      p: [0, 1],
+      marcas: "facepull2",
+    },
+    s3: {
+      fases: [
+        ["a", "Tirá", "separando las manos", 1],
+        ["c", "Apretá", "atrás del hombro", 1],
+        ["b", "Volvé", "hasta estirar los brazos", 3],
+      ],
+      cam: [
+        [134, 9, 6.2, [0, 1.3, 0.14]],
+        [146, 11, 6.2, [0, 1.3, 0.14]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "12-15",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [146, 11, 6.9, [0, 1.06, 0.1]],
+        [160, 13, 6.9, [0, 1.06, 0.1]],
+      ],
+    },
+  },
+  curlcable: {
+    titulo: "Curl con cable",
+    musculos: "BÍCEPS",
+    m: { uBic: 1 },
+    ini: 0,
+    off: 30,
+    s1: {
+      h: "Codos al costado, quietos",
+      d: "Polea abajo y un paso atrás de la torre",
+      cam: [
+        [60, 6, 5.8, [0, 0.94, 0.22]],
+        [72, 5, 5.6, [0, 0.94, 0.22]],
+      ],
+      p: [0, 0],
+      marcas: "curlcable1",
+    },
+    s2: {
+      h: "Subí doblando solo el codo",
+      d: "El cable sigue tirando arriba: no aflojes",
+      cam: [
+        [72, 7, 4.9, [0, 1.14, 0.12]],
+        [62, 8, 4.8, [0, 1.14, 0.12]],
+      ],
+      p: [0, 1],
+      marcas: "curlcable2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "sin balancear el cuerpo", 1],
+        ["c", "Apretá", "el bíceps, un segundo", 1],
+        ["b", "Bajá", "hasta estirar el brazo", 3],
+      ],
+      cam: [
+        [56, 9, 5.6, [0, 1.1, 0.16]],
+        [46, 11, 5.6, [0, 1.1, 0.16]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "10-12",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-1-3"],
+      ],
+      cam: [
+        [50, 11, 6.5, [0, 0.92, 0.16]],
+        [38, 12, 6.5, [0, 0.92, 0.16]],
+      ],
+    },
+  },
+  cruzado: {
+    titulo: "Curl martillo cruzado",
+    musculos: "BRAQUIAL · ANTEBRAZO · BÍCEPS",
+    m: { uAnt: 1, uBic: 0.8 },
+    ini: 0,
+    s1: {
+      h: "Palma mirando al cuerpo",
+      d: "Agarre martillo, con el codo pegado",
+      cam: [
+        [-56, 6, 4.9, [0, 1.17, 0.02]],
+        [-44, 5, 4.8, [0, 1.17, 0.02]],
+      ],
+      p: [0, 0],
+      marcas: "cruzado1",
+    },
+    s2: {
+      h: "Subí hacia el otro hombro",
+      d: "El pulgar va adelante: la muñeca no gira",
+      cam: [
+        [-20, 8, 4.6, [0, 1.25, 0.04]],
+        [-10, 9, 4.5, [0, 1.25, 0.04]],
+      ],
+      p: [0, 1],
+      marcas: "cruzado2",
+    },
+    s3: {
+      fases: [
+        ["a", "Subí", "cruzando por delante", 1],
+        ["b", "Bajá", "hasta estirar el brazo", 3],
+      ],
+      cam: [
+        [-36, 8, 5.1, [0, 1.16, 0.02]],
+        [-26, 9, 5.1, [0, 1.16, 0.02]],
+      ],
+    },
+    s4: {
+      series: "3",
+      reps: "10-12",
+      serl: "series × repeticiones por brazo",
+      datos: [
+        ["Descanso", "60-90 s"],
+        ["Última serie", "casi al fallo"],
+        ["Tempo", "1-3"],
+      ],
+      cam: [
+        [-24, 10, 6.0, [0, 0.98, 0.02]],
+        [-10, 11, 6.0, [0, 0.98, 0.02]],
+      ],
+    },
+  },
 };

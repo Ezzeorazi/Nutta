@@ -190,9 +190,10 @@ function tensor(r, m) {
 }
 /**
  * Torre de polea. La rueda queda en `polea`, mirando hacia `giro` (radianes sobre
- * el eje vertical), y `tirar(m)` levanta las pesas lo que se estiró el cable.
+ * el eje vertical), y `tirar(m)` levanta las pesas lo que se estiró el cable. Con
+ * `vuelo`, la torre se corre hacia atrás y la rueda cuelga de un brazo.
  */
-function torre(polea, giro, alto = 2.2) {
+function torre(polea, giro, alto = 2.2, vuelo = 0) {
   const y = polea[1],
     pesas = new THREE.Group(),
     cae = tensor(0.0055, frameM),
@@ -205,15 +206,19 @@ function torre(polea, giro, alto = 2.2) {
       cyl(0.009, alto - 0.05, frameM, [-0.1, alto / 2, -0.3]),
       cyl(0.009, alto - 0.05, frameM, [0.1, alto / 2, -0.3]),
       box(0.26, 0.05, 0.1, frameM, [0, alto - 0.03, -0.3]),
-      // el carro que sube y baja, con la rueda
-      box(0.105, 0.17, 0.105, dark, [0, y, -0.1], 0.02),
+      cyl(0.013, 0.05, green, [0.075, vuelo ? 1.2 : y, -0.1], "x"),
+      pesas,
+      cae,
+    ),
+    rueda = G(
+      // el carro que sube y baja, o el brazo del que cuelga
+      vuelo
+        ? box(0.075, 0.08, vuelo + 0.24, frameM, [0, y + 0.085, -vuelo / 2])
+        : box(0.105, 0.17, 0.105, dark, [0, y, -0.1], 0.02),
       box(0.012, 0.075, 0.1, steel, [0.022, y, -0.015], 0.004),
       box(0.012, 0.075, 0.1, steel, [-0.022, y, -0.015], 0.004),
       cyl(0.046, 0.02, rubber, [0, y, 0], "x"),
       cyl(0.014, 0.062, green, [0, y, 0], "x"),
-      cyl(0.013, 0.05, green, [0.075, y, -0.1], "x"),
-      pesas,
-      cae,
     );
   for (let i = 0; i < 12; i++) {
     const p = box(
@@ -226,10 +231,12 @@ function torre(polea, giro, alto = 2.2) {
     );
     (i < 7 ? g : pesas).add(p);
   }
-  g.position.set(polea[0], 0, polea[2]);
-  g.rotation.y = giro;
+  g.position.z = -vuelo;
+  const todo = G(g, rueda);
+  todo.position.set(polea[0], 0, polea[2]);
+  todo.rotation.y = giro;
   return {
-    g,
+    g: todo,
     tirar(m) {
       pesas.position.y = 0.004 + m / 2;
       cae.poner([0, 0.57 + m / 2, -0.3], [0, alto - 0.05, -0.3]);
@@ -259,6 +266,42 @@ function manija(polea) {
       aro.poner(hacia(0.135), hacia(0.19));
       cable.poner(hacia(0.18), hacia(l - 0.045));
       return l;
+    },
+  };
+}
+/**
+ * Cuerda en la polea. `lado` dice por dónde entra al puño: 1, por el pulgar;
+ * -1, por el meñique (con los pulgares mirando para atrás). El tope va del otro.
+ */
+function conCuerda(K, lado) {
+  const polea = K[0].polea,
+    t = torre(polea, Math.PI),
+    cable = tensor(0.0055, steel),
+    aro = tensor(0.013, steel),
+    topes = [tensor(0.024, green), tensor(0.024, green)],
+    soga = G(),
+    l0 = dist(K[0].nudo, polea);
+  return {
+    g: G(t.g, cable, aro, soga, ...topes),
+    up: (k) => {
+      const l = dist(k.nudo, polea),
+        hacia = (d) => k.nudo.map((v, i) => v + ((polea[i] - v) * d) / l);
+      cable.poner(hacia(0.05), hacia(l - 0.045));
+      aro.poner(hacia(-0.012), hacia(0.06));
+      t.tirar(0.05 + Math.max(0, l0 - l, l - l0));
+      soga.children.forEach((c) => c.geometry.dispose());
+      soga.clear();
+      [k.manL, k.manR].forEach(([m, eje], i) => {
+        const en = (d) => m.map((v, j) => v + eje[j] * d * lado);
+        // la cuerda pasa derecha por el puño y recién después dobla hacia el cable
+        const c = new THREE.CatmullRomCurve3(
+          [en(-0.09), en(-0.03), en(0.045), k.nudo].map(V3),
+          false,
+          "centripetal",
+        );
+        soga.add(mesh(new THREE.TubeGeometry(c, 40, 0.0125, 12), lightM));
+        topes[i].poner(en(-0.098), en(-0.07));
+      });
     },
   };
 }
@@ -1064,35 +1107,131 @@ export const GEAR = {
     };
   },
   jalontri(K) {
+    return conCuerda(K, 1);
+  },
+  jalonv(K) {
+    const { polea, seatY: sy, muslo } = K[0],
+      zp = 0.9, // dónde está parada la torre: las rodillas quedan antes
+      t = torre(polea, Math.PI, polea[1] + 0.12, zp - polea[2] - 0.1),
+      cable = tensor(0.0055, steel),
+      l0 = dist(K[0].man, polea),
+      // el agarre en V: dos puños paralelos que se juntan arriba, en el gancho
+      b = G(
+        cyl(0.019, 0.045, green, [0, 0.148, 0]),
+        box(0.05, 0.022, 0.05, steel, [0, 0.122, 0], 0.006),
+      );
+    for (const s of [-1, 1]) {
+      b.add(
+        cyl(0.0165, 0.128, rubber, [s * 0.072, 0, 0], "z"),
+        cyl(0.0125, 0.17, steel, [s * 0.072, 0, 0], "z"),
+      );
+      for (const z of [-0.078, 0.078])
+        b.add(tube([s * 0.072, 0, z], [s * 0.012, 0.122, 0], 0.0075, steel));
+    }
+    const ya = muslo + 0.05;
+    return {
+      g: G(
+        t.g,
+        cable,
+        b,
+        box(0.36, 0.075, 0.38, pad, [0, sy - 0.0375, -0.02], 0.03),
+        beam([0, sy - 0.07, 0], [0, 0.03, 0], 0.075, 0.075, frameM),
+        box(0.08, 0.05, zp + 0.1, frameM, [0, 0.025, zp / 2 - 0.05]),
+        box(0.5, 0.05, 0.08, frameM, [0, 0.025, -0.1]),
+        // las almohadillas que traban los muslos
+        cyl(0.05, 0.5, pad, [0, ya, 0.27], "x"),
+        cyl(0.036, 0.515, green, [0, ya, 0.27], "x"),
+        beam([0, ya, 0.27], [0, ya, zp], 0.045, 0.05, frameM),
+      ),
+      up: (k) => {
+        const l = dist(k.man, polea),
+          hacia = (d) => k.man.map((v, i) => v + k.sube[i] * d);
+        b.position.set(...k.man);
+        b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V3(k.sube));
+        cable.poner(hacia(0.16), hacia(l - 0.045));
+        t.tirar(0.05 + Math.max(0, l - l0));
+      },
+    };
+  },
+  remopecho(K) {
+    const k = K[0],
+      a = (k.cae * Math.PI) / 180,
+      t = [0, Math.cos(a), Math.sin(a)], // de la cadera a la cabeza
+      c = [0, -Math.sin(a), Math.cos(a)], // hacia donde mira el pecho
+      m = k.hip[1] * t[1] + k.hip[2] * t[2],
+      // el cuerpo respira un poco con el tirón: manda la pose en que más se acerca
+      pecho = Math.max(...K.map((q) => q.pecho)) + 0.008,
+      en = (l, n) => t.map((v, i) => v * (m + l) + c[i] * (pecho + n)),
+      ap = box(0.27, 0.62, 0.07, pad, en(0.27, 0.034), 0.03),
+      arriba = en(0.4, 0.1),
+      abajo = en(0.0, 0.1),
+      b = GEAR.lateral(K);
+    ap.rotation.x = a;
+    return {
+      g: G(
+        b.g,
+        ap,
+        beam(en(-0.06, 0.09), en(0.5, 0.09), 0.07, 0.045, frameM),
+        beam(arriba, [0, 0.04, arriba[2] + 0.12], 0.065, 0.065, frameM),
+        beam(abajo, [0, 0.04, abajo[2] - 0.02], 0.055, 0.055, frameM),
+        cyl(0.024, 0.1, green, en(0.3, 0.1), "x"),
+        box(0.075, 0.05, arriba[2] - abajo[2] + 0.2, frameM, [
+          0,
+          0.03,
+          (arriba[2] + abajo[2]) / 2 + 0.05,
+        ]),
+        box(0.5, 0.05, 0.075, frameM, [0, 0.025, arriba[2] + 0.12]),
+        box(0.4, 0.05, 0.075, frameM, [0, 0.025, abajo[2] - 0.02]),
+      ),
+      up: b.up,
+    };
+  },
+  pullover(K) {
+    // las palmas empujan el disco de arriba desde abajo; el mango pasa entre los pulgares
+    const b = G(cyl(0.0155, 0.18, steel, [0, -0.057, 0]));
+    for (const y of [0.05, -0.164])
+      b.add(
+        cyl(0.078, 0.08, dark, [0, y, 0]),
+        cyl(0.083, 0.026, rubber, [0, y, 0]),
+        cyl(0.05, 0.086, green, [0, y, 0]),
+        cyl(0.045, 0.088, dark, [0, y, 0]),
+      );
+    return {
+      g: G(...bancoPlano(K[0].backY, 0.46), b),
+      up: (k) => {
+        b.position.set(...k.man);
+        b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V3(k.pesa));
+      },
+    };
+  },
+  facepull(K) {
+    return conCuerda(K, -1);
+  },
+  curlcable(K) {
     const polea = K[0].polea,
       t = torre(polea, Math.PI),
       cable = tensor(0.0055, steel),
-      aro = tensor(0.013, steel),
-      topes = [tensor(0.024, green), tensor(0.024, green)],
-      soga = G(),
-      l0 = dist(K[0].nudo, polea);
+      gancho = tensor(0.012, steel),
+      l0 = dist(K[0].bar, polea),
+      b = G(
+        cyl(0.0135, 0.62, steel, [0, 0, 0], "x"),
+        cyl(0.021, 0.05, frameM, [0, 0, 0], "x"),
+      );
+    for (const s of [-1, 1])
+      b.add(cyl(0.021, 0.022, green, [s * 0.315, 0, 0], "x"));
     return {
-      g: G(t.g, cable, aro, soga, ...topes),
+      g: G(t.g, cable, gancho, b),
       up: (k) => {
-        const l = dist(k.nudo, polea),
-          hacia = (d) => k.nudo.map((v, i) => v + ((polea[i] - v) * d) / l);
-        cable.poner(hacia(0.05), hacia(l - 0.045));
-        aro.poner(hacia(-0.012), hacia(0.06));
-        t.tirar(0.05 + Math.max(0, l0 - l, l - l0));
-        soga.children.forEach((c) => c.geometry.dispose());
-        soga.clear();
-        [k.manL, k.manR].forEach(([m, eje], i) => {
-          const en = (d) => m.map((v, j) => v + eje[j] * d);
-          // la cuerda pasa derecha por el puño y recién después dobla hacia el cable
-          const c = new THREE.CatmullRomCurve3(
-            [en(-0.09), en(-0.03), en(0.045), k.nudo].map(V3),
-            false,
-            "centripetal",
-          );
-          soga.add(mesh(new THREE.TubeGeometry(c, 40, 0.0125, 12), lightM));
-          topes[i].poner(en(-0.098), en(-0.07));
-        });
+        const l = dist(k.bar, polea),
+          hacia = (d) => k.bar.map((v, i) => v + ((polea[i] - v) * d) / l);
+        b.position.set(...k.bar);
+        gancho.poner(k.bar, hacia(0.075));
+        cable.poner(hacia(0.07), hacia(l - 0.045));
+        t.tirar(0.05 + Math.max(0, l - l0));
       },
     };
+  },
+  cruzado(K) {
+    return GEAR.lateral(K);
   },
 };

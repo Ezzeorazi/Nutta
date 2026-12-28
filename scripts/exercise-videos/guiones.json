@@ -259,5 +259,69 @@
       ["b", "Volvé en tres, frenando el peso."],
       ["s4", "Tres series de diez a doce. La última, casi al fallo."]
     ]
+  },
+  "jalonv": {
+    "id": "v-bar-lat-pulldown",
+    "voz": [
+      ["s1", "Trabá los muslos, y estirá bien los brazos."],
+      ["s2", "Bajá los codos, con el pecho alto."],
+      ["a", "¡Tirá!"],
+      ["c", "Apretá."],
+      ["b", "Subí en tres, hasta estirar los brazos."],
+      ["s4", "Tres series de ocho a diez. Guardate una o dos en reserva."]
+    ]
+  },
+  "remopecho": {
+    "id": "chest-supported-db-row",
+    "voz": [
+      ["s1", "Pecho en el banco, para que descanse la zona lumbar."],
+      ["s2", "Llevá el codo a la cadera, cerca del cuerpo."],
+      ["a", "¡Tirá!"],
+      ["c", "Apretá."],
+      ["b", "Bajá en tres, hasta estirar los brazos."],
+      ["s4", "Tres series de ocho a diez. Guardate una o dos en reserva."]
+    ]
+  },
+  "pullover": {
+    "id": "db-pullover",
+    "voz": [
+      ["s1", "Palmas contra el disco, con los brazos arriba del pecho."],
+      ["s2", "Llevala detrás de la cabeza, con el codo fijo."],
+      ["b", "Bajá en tres, hasta sentir que estira."],
+      ["a", "¡Subí!"],
+      ["s4", "Tres series de diez a doce. Guardate una o dos en reserva."]
+    ]
+  },
+  "facepull": {
+    "id": "face-pull",
+    "voz": [
+      ["s1", "Polea a la altura de la cara, pulgares para arriba."],
+      ["s2", "Abrí la cuerda hacia la cara, con los codos altos."],
+      ["a", "¡Tirá!"],
+      ["c", "Apretá."],
+      ["b", "Volvé en tres, frenando el peso."],
+      ["s4", "Tres series de doce a quince. La última, casi al fallo."]
+    ]
+  },
+  "curlcable": {
+    "id": "cable-curl",
+    "voz": [
+      ["s1", "Polea abajo, y codos quietos al costado."],
+      ["s2", "Subí doblando solo el codo. Arriba no aflojes."],
+      ["a", "Subí."],
+      ["c", "Apretá."],
+      ["b", "Bajá en tres, hasta estirar el brazo."],
+      ["s4", "Tres series de diez a doce. La última, casi al fallo."]
+    ]
+  },
+  "cruzado": {
+    "id": "cross-body-hammer-curl",
+    "voz": [
+      ["s1", "La palma mira al cuerpo, con el codo pegado."],
+      ["s2", "Subí hacia el otro hombro, sin girar la muñeca."],
+      ["a", "Subí."],
+      ["b", "Bajá en tres, hasta estirar el brazo."],
+      ["s4", "Tres series de diez a doce, con cada brazo."]
+    ]
   }
 }

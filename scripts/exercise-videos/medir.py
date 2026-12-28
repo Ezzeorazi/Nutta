@@ -21,7 +21,8 @@ def luz(H, a, b, r, donde=True):
     d = rig.nz(b - a)
     t = (H - a) @ d
     q = np.linalg.norm(H - a - np.outer(t, d), axis=1)
-    return round(1000 * (q[(t > 0) & (t < np.linalg.norm(b - a)) & donde].min() - r))
+    q = q[(t > 0) & (t < np.linalg.norm(b - a)) & donde]
+    return round(1000 * (q.min() - r)) if len(q) else "lejos"
 
 
 def lunes():
@@ -355,6 +356,111 @@ def jueves():
         )
 
 
+def viernes():
+    codo = lambda k, sd="L": round(A(k["el" + sd] - k["sh" + sd], k["wr" + sd] - k["el" + sd]))
+    vert = lambda k: round(A(k["neck"] - k["hip"], [0, 1, 0]))
+    for p in (0, 0.5, 1):
+        k, H = K("jalonv", p)
+        piel = H[(abs(H[:, 0]) < 0.05) & (abs(H[:, 1] - k["man"][1]) < 0.02) & (H[:, 2] < k["man"][2] + 0.2)]
+        print(
+            "jalonv p",
+            p,
+            "codo",
+            codo(k),
+            "° | torso para atrás",
+            vert(k),
+            "° | puño-hombro en altura cm",
+            round(100 * (k["man"][1] - k["shL"][1])),
+            "| centro de la barra al pecho cm",
+            round(100 * (k["man"][2] - piel[:, 2].max())) if len(piel) else "-",
+            "| codo detrás del hombro cm",
+            round(100 * (k["shL"][2] - k["elL"][2])),
+        )
+    for p in (0, 0.5, 1):
+        k, _ = K("remopecho", p)
+        t = rig.nz(k["neck"] - k["hip"])
+        u = k["elL"] - k["shL"]
+        print(
+            "remopecho p",
+            p,
+            "banco",
+            90 - k["cae"],
+            "° torso",
+            round(np.degrees(np.arcsin(t[1]))),
+            "° | codo",
+            codo(k),
+            "° | brazo abierto del torso",
+            round(np.degrees(np.arctan2(u[0], np.hypot(u[1], u[2])))),
+            "° | antebrazo vs vertical",
+            round(A(k["wrL"] - k["elL"], [0, -1, 0])),
+            "° | mancuerna a la cadera cm",
+            round(100 * abs((k["dbL"][0] - k["hipL"]) @ t)),
+        )
+    for p in (0, 0.5, 0.8, 1):
+        k, H = K("pullover", p)
+        cabeza = H[(H[:, 2] < k["neck"][2] - 0.05) & (abs(H[:, 0]) < 0.09) & (H[:, 1] < 0.82)]
+        c = k["man"] - 0.164 * k["pesa"]
+        cabeza = cabeza[np.linalg.norm(cabeza - k["head"], axis=1) < 0.26]
+        print(
+            "pullover p",
+            p,
+            "codo",
+            codo(k),
+            "° | brazos vs torso",
+            round(A(k["wrL"] - k["shL"], k["hip"] - k["neck"])),
+            "° | disco-cabeza mm (al menos)",
+            round(1000 * (np.linalg.norm(cabeza - c, axis=1).min() - 0.093)),
+        )
+    for p in (0, 0.5, 1):
+        k, H = K("facepull", p)
+        c = H[(H[:, 1] > k["neck"][1] + 0.05) & (abs(H[:, 0]) < 0.1)]
+        print(
+            "facepull p",
+            p,
+            "codo",
+            codo(k),
+            "° | codo-hombro en altura cm",
+            round(100 * (k["elL"][1] - k["shL"][1])),
+            "| mano-centro de la cabeza cm: alto",
+            round(100 * (k["manL"][0][1] - k["head"][1])),
+            "largo",
+            round(100 * (k["manL"][0][2] - k["head"][2])),
+            "| entre manos cm",
+            round(200 * k["manL"][0][0]),
+            "| polea sobre los ojos cm",
+            round(100 * (k["polea"][1] - k["head"][1] - 0.09)),
+            "| nudo-cara cm",
+            round(100 * (k["nudo"][2] - c[:, 2].max())),
+        )
+    for p in (0, 0.5, 1):
+        k, _ = K("curlcable", p)
+        print(
+            "curlcable p",
+            p,
+            "codo",
+            codo(k),
+            "° | codo en",
+            k["elL"].round(3),
+            "| barra",
+            np.round(k["bar"], 2),
+        )
+    for p in (0, 0.5, 1):
+        k, _ = K("cruzado", p)
+        print(
+            "cruzado p",
+            p,
+            "codo",
+            codo(k, "R"),
+            "° | codo adelante del hombro cm",
+            round(100 * (k["elR"][2] - k["shR"][2])),
+            "| mano pasa el centro cm",
+            round(100 * k["dbR"][0][0]),
+            "| muñeca torcida",
+            round(A(k["dbR"][1], k["wrR"] - k["elR"])) - 90,
+            "°",
+        )
+
+
 if __name__ == "__main__":
-    for dia in sys.argv[1:] or ("lunes", "martes", "miercoles", "jueves"):
+    for dia in sys.argv[1:] or ("lunes", "martes", "miercoles", "jueves", "viernes"):
         globals()[dia]()

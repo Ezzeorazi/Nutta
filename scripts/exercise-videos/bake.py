@@ -11,12 +11,19 @@ def support(n, R, H, eq):
     tor = (y > 1.12) & (y < 1.5) & (x < 0.13)
     se = (y > 0.80) & (y < 1.02) & (x < 0.2)
     pc = lambda v, q: float(np.percentile(v, q))
-    if n in ("banca", "frances"):
+    if n in ("banca", "frances", "pullover"):
         return dict(backY=pc(H[tor, 1], 1.5))
     if n == "maquina":
         return dict(backZ=pc(H[tor, 2], 2), seatY=pc(H[se, 1], 3))
     if n in ("predicador", "talones"):
         return dict(seatY=pc(H[se, 1], 3))
+    if n == "jalonv":  # la almohadilla va sobre los muslos, cerca de la rodilla
+        mus = (y > 0.52) & (y < 0.90) & (np.abs(H[:, 2] - 0.27) < 0.06)
+        return dict(seatY=pc(H[se & (R.H[:, 2] < 0.02), 1], 3), muslo=pc(H[mus, 1], 98))
+    if n == "remopecho":
+        c = np.radians(eq["cae"])
+        tor = (y > 1.05) & (y < 1.46) & (x < 0.13)
+        return dict(pecho=pc(H[tor] @ np.array([0, -np.sin(c), np.cos(c)]), 98))
     if n == "silla":
         return dict(backZ=pc(H[tor, 2], 2))
     if n == "hack":  # distancia del hombro a la espalda, perpendicular al respaldo
