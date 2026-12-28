@@ -3,8 +3,8 @@
  *
  * Son animaciones propias de unos 15 segundos, en vertical, generadas con
  * `scripts/exercise-videos` y servidas desde `/public/videos` con el id del
- * ejercicio en el catálogo. Por ahora están el lunes (Empuje A)
- * y el martes (Tirón A).
+ * ejercicio en el catálogo. Por ahora están el lunes (Empuje A),
+ * el martes (Tirón A) y el miércoles (Pierna A).
  */
 
 import { matchExercise } from "@/lib/exerciseDb";
@@ -25,6 +25,14 @@ const WITH_VIDEO = new Set([
   "dumbbell-reverse-fly",
   "barbell-preacher-curl",
   "captains-chair-knee-raise",
+  // Miércoles: Pierna A
+  "hack-squat",
+  "walking-lunge",
+  "romanian-deadlift",
+  "single-leg-lying-leg-curl",
+  "hip-adduction", // también está el sábado, con más repes: el video dice las dos
+  "hip-abduction", // ídem
+  "seated-calf-raise",
 ]);
 
 export type ExerciseVideo = { src: string; poster: string };
