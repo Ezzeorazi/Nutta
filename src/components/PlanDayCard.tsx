@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, Pencil, Play, TrendingUp } from "lucide-react";
+import { ArrowLeftRight, Check, Pencil, TrendingUp } from "lucide-react";
 import ExerciseImage from "@/components/ExerciseImage";
 import { muscleWork } from "@/lib/exerciseDb";
 import { exerciseVideo } from "@/lib/exerciseVideos";
@@ -156,6 +156,7 @@ export default function PlanDayCard({
                     image={imageOf(ex.name)}
                     name={ex.name}
                     className="h-9 w-9 shrink-0"
+                    play={hasVideo}
                   />
                 );
                 return (
@@ -176,12 +177,7 @@ export default function PlanDayCard({
                         aria-label={`Ver el video de ${ex.name}`}
                         className="relative grid shrink-0 place-items-center rounded-l-xl py-2 pl-3 active:scale-95"
                       >
-                        <span className="relative">
-                          {foto}
-                          <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
-                            <Play size={10} fill="currentColor" aria-hidden />
-                          </span>
-                        </span>
+                        {foto}
                       </button>
                     )}
                     <button

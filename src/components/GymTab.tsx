@@ -1033,12 +1033,30 @@ export default function GymTab({
         )}
 
         <div className="flex items-center gap-2">
-          {image && (
-            <ExerciseImage
-              image={image}
-              name={exercise}
-              className="h-11 w-11 shrink-0"
-            />
+          {/* Con video, la foto lo abre, igual que en la rutina: es al cargar la
+              serie, ya parado en la máquina, cuando se quiere mirar. */}
+          {exerciseVideo(exercise) ? (
+            <button
+              type="button"
+              onClick={() => setWatching(exercise.trim())}
+              aria-label={`Ver el video de ${exercise.trim()}`}
+              className="shrink-0 active:scale-95"
+            >
+              <ExerciseImage
+                image={image}
+                name={exercise}
+                className="h-11 w-11"
+                play
+              />
+            </button>
+          ) : (
+            image && (
+              <ExerciseImage
+                image={image}
+                name={exercise}
+                className="h-11 w-11 shrink-0"
+              />
+            )
           )}
           <input
             className={inputCls}
