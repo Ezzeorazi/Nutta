@@ -5,6 +5,7 @@ import { Check, CloudOff, Flame, Play, Timer } from "lucide-react";
 import ExerciseImage from "@/components/ExerciseImage";
 import ExerciseVideoSheet from "@/components/ExerciseVideoSheet";
 import { Button, useToast } from "@/components/ui";
+import Stepper from "@/components/ui/Stepper";
 import {
   CORE_NADA,
   CORE_REST_S,
@@ -15,10 +16,12 @@ import {
   coreFromTotal,
   coreLabel,
   coreMinutes,
+  coreSummary,
   coreToggleRound,
   coreToggleStep,
   coreTotal,
   coreTotalOf,
+  parseKg,
   type CoreDone,
 } from "@/lib/core";
 import { dayLabel, type ExerciseEntry } from "@/lib/types";
@@ -36,9 +39,13 @@ type Progress = CoreDone & {
   id?: string;
   /** Cuándo se marcó lo primero. */
   at?: number;
+  /** La pesa rusa, tal como está escrita en el campo. */
+  kg?: string;
 };
 
 const KEY = "nutta.core";
+
+const kgText = (e: ExerciseEntry | null) => (e?.kg ? String(e.kg) : "");
 
 function readAll(): Record<string, Partial<Progress>> {
   if (typeof window === "undefined") return {};
@@ -89,7 +96,12 @@ function start(
     stored && coreTotal(stored) >= total
       ? stored
       : { ...coreFromTotal(total), open: stored?.open ?? false };
-  return { ...done, id: entry.id, at: entry.createdAt };
+  return {
+    ...done,
+    id: entry.id,
+    at: entry.createdAt,
+    kg: (done === stored ? stored.kg : undefined) ?? kgText(entry),
+  };
 }
 
 const now = () => Date.now();
@@ -221,7 +233,11 @@ export default function CoreCard({
   const save = (
     from: Progress,
     done: CoreDone,
-    { open = true, since }: { open?: boolean; since?: number } = {},
+    {
+      open = true,
+      since,
+      kg = from.kg,
+    }: { open?: boolean; since?: number; kg?: string } = {},
   ): Progress => {
     const total = coreTotal(done);
     const next: Progress = {
@@ -229,6 +245,7 @@ export default function CoreCard({
       steps: done.steps,
       open,
       since,
+      kg,
       id: from.id,
     };
     if (total > 0) {
@@ -236,6 +253,7 @@ export default function CoreCard({
         date,
         isToday,
         total,
+        kg: parseKg(kg),
         bodyWeight,
         createdAt: from.at,
       });
@@ -289,10 +307,12 @@ export default function CoreCard({
   );
   const lastTime = last && (
     <p className="text-xs text-muted">
-      Última vez: {dayLabel(last.date)} · {coreLabel(coreTotalOf(last))}
+      Última vez: {dayLabel(last.date)} · {coreSummary(last)}
     </p>
   );
-  const activate = () => update({ ...CORE_NADA, open: true });
+  // Arranca con los kilos de la vez anterior: casi siempre es la misma pesa.
+  const activate = () =>
+    update({ ...CORE_NADA, open: true, kg: kgText(last) });
 
   if (!progress || (!progress.open && coreTotal(progress) === 0)) {
     if (!suggested)
@@ -333,7 +353,14 @@ export default function CoreCard({
   const { rounds, steps, since } = progress;
   const total = coreTotal(progress);
   const complete = rounds >= CORE_ROUNDS;
-  const unsaved = total !== (entry ? coreTotalOf(entry) : 0) && (
+  const kg = parseKg(progress.kg);
+  const changeKg = (v: string) =>
+    // Sin nada marcado no hay registro todavía: espera en el teléfono.
+    total > 0
+      ? save(progress, progress, { ...progress, kg: v })
+      : update({ ...progress, kg: v });
+  const unsaved = (total !== (entry ? coreTotalOf(entry) : 0) ||
+    (total > 0 && kg !== (entry?.kg ?? null))) && (
     <Unsaved onRetry={() => save(progress, progress, progress)} />
   );
 
@@ -346,7 +373,10 @@ export default function CoreCard({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold">Core en rondas</p>
-            <p className="mt-0.5 text-xs text-muted">{coreLabel(total)}</p>
+            <p className="mt-0.5 text-xs text-muted">
+              {coreLabel(total)}
+              {kg && ` · ${kg.toLocaleString("es-AR")} kg`}
+            </p>
           </div>
           <Button
             size="sm"
@@ -380,6 +410,20 @@ export default function CoreCard({
         Tocá cada movimiento al terminarlo, o la ronda entera acá abajo. Se
         guarda solo.
       </p>
+
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 text-sm font-medium">Pesa rusa</span>
+        <div className="min-w-0 flex-1">
+          {/* De a 2: es el salto entre una pesa y la que sigue. */}
+          <Stepper
+            value={progress.kg ?? ""}
+            onChange={changeKg}
+            step={2}
+            suffix="kg"
+            ariaLabel="Kilos de la pesa rusa"
+          />
+        </div>
+      </div>
 
       <ol className="flex flex-col gap-1.5">
         {CORE_STEPS.map((s, i) => {
@@ -462,8 +506,8 @@ export default function CoreCard({
 
       <div className="flex flex-col gap-1">
         <p className="text-xs text-muted">
-          Los 5 van seguidos y recién ahí descansás {CORE_REST_S} s. Con una
-          pesa rusa de 8 a 12 kg.
+          Los 5 van seguidos y recién ahí descansás {CORE_REST_S} s. Para
+          empezar, una pesa de 8 a 12 kg.
         </p>
         {lastTime}
         {unsaved}

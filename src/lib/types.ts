@@ -34,6 +34,7 @@ export type ExerciseEntry = {
   trainingEffect?: number; // "Efecto del entrenamiento" (0-5)
   // Origen: ausente = tipeado a mano; "reloj" = leído de una captura del reloj.
   source?: string;
+  kg?: number | null; // la pesa rusa, en el circuito de core
 };
 
 export type DrinkEntry = {

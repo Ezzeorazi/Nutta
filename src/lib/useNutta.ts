@@ -580,6 +580,9 @@ export function useNutta({
         caloriesBurned: entry.caloriesBurned,
         createdAt: entry.createdAt ?? Date.now(),
         ...(entry.source && { source: entry.source }),
+        // `null` borra el que había: si se sacan los kilos, no puede quedar el
+        // número viejo en el registro.
+        ...(entry.kg !== undefined && { kg: entry.kg }),
         ...(entry.avgHeartRate != null && { avgHeartRate: entry.avgHeartRate }),
         ...(entry.maxHeartRate != null && { maxHeartRate: entry.maxHeartRate }),
         ...(entry.trainingEffect != null && {

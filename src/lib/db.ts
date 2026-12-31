@@ -37,6 +37,7 @@ const schema = i.schema({
       maxHeartRate: i.number().optional(), // LPM máximo
       trainingEffect: i.number().optional(), // "Efecto del entrenamiento" (0-5)
       source: i.string().optional(), // "reloj" si salió de una captura
+      kg: i.number().optional(), // la pesa rusa del circuito de core
     }),
     // Historial del chat conversacional (estilo WhatsApp).
     messages: i.entity({

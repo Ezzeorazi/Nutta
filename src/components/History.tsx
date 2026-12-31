@@ -21,7 +21,7 @@ import AppHeader from "@/components/AppHeader";
 import ExportPanel from "@/components/ExportPanel";
 import CollapsibleCard from "@/components/ui/CollapsibleCard";
 import { averages, byWeek, lastNDays } from "@/lib/analytics";
-import { coreLabel, coreTotalOf, isCoreEntry } from "@/lib/core";
+import { coreSummary, isCoreEntry } from "@/lib/core";
 import { groupByExercise, groupStatsInRange } from "@/lib/gym";
 import type {
   CustomGoal,
@@ -282,7 +282,7 @@ export default function History({
               >
                 <span>{dayLabel(e.date)}</span>
                 <span className="text-xs text-muted tabular-nums">
-                  {coreLabel(coreTotalOf(e))}
+                  {coreSummary(e)}
                 </span>
               </li>
             ))}

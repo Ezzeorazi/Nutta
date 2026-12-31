@@ -143,10 +143,25 @@ export const coreTotalOf = (e: Pick<ExerciseEntry, "minutes">) =>
     Math.max(1, Math.round((e.minutes * POR_RONDA) / ROUND_MIN)),
   );
 
+const kilos = (kg: number | null | undefined) =>
+  kg ? ` · ${kg.toLocaleString("es-AR")} kg` : "";
+
+/** Lo que se hizo ese día, en una línea: "3 rondas · 12 kg". */
+export const coreSummary = (e: Pick<ExerciseEntry, "minutes" | "kg">) =>
+  coreLabel(coreTotalOf(e)) + kilos(e.kg);
+
+/** Los kilos como se escriben en el campo. Vacío o cero es "sin anotar". */
+export const parseKg = (kg: string | undefined): number | null => {
+  const n = Number(kg);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
 export function coreEntry(x: {
   date: string;
   isToday: boolean;
   total: number;
+  /** La pesa rusa. Una sola para todo el circuito. */
+  kg: number | null;
   bodyWeight: number;
   /** Cuándo se marcó lo primero: actualizarlo no lo corre de hora. */
   createdAt?: number;
@@ -154,7 +169,7 @@ export function coreEntry(x: {
   const minutes = Math.round((x.total * ROUND_MIN) / POR_RONDA);
   return {
     date: x.date,
-    name: `Core en rondas · ${coreLabel(x.total)}`,
+    name: `Core en rondas · ${coreLabel(x.total)}${kilos(x.kg)}`,
     minutes,
     caloriesBurned: caloriesFromMet(MET, x.bodyWeight, minutes),
     // El día de un registro sale de su `createdAt`: si se carga uno viejo hay
@@ -162,6 +177,7 @@ export function coreEntry(x: {
     createdAt:
       x.createdAt ?? (x.isToday ? Date.now() : startOfLocalDayMs(x.date)),
     source: SOURCE,
+    kg: x.kg,
   };
 }
 
