@@ -568,9 +568,9 @@ export function useNutta({
     guardar(db.tx.recipes[rid].delete());
 
   /** Agrega un ejercicio de cardio. Devuelve el id creado (para deshacer). */
-  const addExercise = (entry: ExerciseEntry) => {
+  /** Con `eid` pisa ese registro (o lo vuelve a crear, si se había borrado). */
+  const addExercise = (entry: Omit<ExerciseEntry, "id">, eid = id()) => {
     if (!user) return null;
-    const eid = id();
     guardar(
       db.tx.exercises[eid].update({
         owner: user.id,

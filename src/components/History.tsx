@@ -21,6 +21,7 @@ import AppHeader from "@/components/AppHeader";
 import ExportPanel from "@/components/ExportPanel";
 import CollapsibleCard from "@/components/ui/CollapsibleCard";
 import { averages, byWeek, lastNDays } from "@/lib/analytics";
+import { coreLabel, coreTotalOf, isCoreEntry } from "@/lib/core";
 import { groupByExercise, groupStatsInRange } from "@/lib/gym";
 import type {
   CustomGoal,
@@ -35,6 +36,7 @@ import type {
   SupplementLog,
   WeightEntry,
 } from "@/lib/types";
+import { dayLabel } from "@/lib/types";
 
 type Props = {
   foods: FoodEntry[];
@@ -53,6 +55,9 @@ type Props = {
   /** Se lleva la alimentación. Sin eso, los números son los del entrenamiento. */
   conComida: boolean;
 };
+
+/** Cuántas veces de core se listan; con "Todo" pueden ser meses. */
+const CORE_VISIBLES = 10;
 
 /** Ventanas del historial. 0 = todo, desde el primer registro. */
 type Range = 7 | 30 | 90 | 0;
@@ -136,6 +141,14 @@ export default function History({
         ].map((r) => r.date),
       ).size,
     [setsInRange, exercises, fromISO, today],
+  );
+  // El circuito de core no son series: sin esto no aparecía en ningún lado.
+  const coreInRange = useMemo(
+    () =>
+      exercises
+        .filter((e) => isCoreEntry(e) && e.date >= fromISO && e.date <= today)
+        .sort((a, b) => (a.date < b.date ? 1 : -1)),
+    [exercises, fromISO, today],
   );
   const topExercises = useMemo(
     () =>
@@ -253,6 +266,34 @@ export default function History({
           </>
         )}
       </CollapsibleCard>
+
+      {coreInRange.length > 0 && (
+        <CollapsibleCard
+          icon="🔥"
+          title="Core en rondas"
+          summary={`${coreInRange.length} ${coreInRange.length === 1 ? "vez" : "veces"}`}
+          defaultOpen={!conComida}
+        >
+          <ul className="flex flex-col gap-1.5">
+            {coreInRange.slice(0, CORE_VISIBLES).map((e) => (
+              <li
+                key={e.id}
+                className="flex items-baseline justify-between text-sm"
+              >
+                <span>{dayLabel(e.date)}</span>
+                <span className="text-xs text-muted tabular-nums">
+                  {coreLabel(coreTotalOf(e))}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {coreInRange.length > CORE_VISIBLES && (
+            <p className="text-xs text-muted">
+              Y {coreInRange.length - CORE_VISIBLES} más antes.
+            </p>
+          )}
+        </CollapsibleCard>
+      )}
 
       {conComida ? (
         <>

@@ -1,44 +1,63 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Flame, Play, Timer } from "lucide-react";
+import { Check, CloudOff, Flame, Play, Timer } from "lucide-react";
 import ExerciseImage from "@/components/ExerciseImage";
 import ExerciseVideoSheet from "@/components/ExerciseVideoSheet";
 import { Button, useToast } from "@/components/ui";
 import {
+  CORE_NADA,
   CORE_REST_S,
   CORE_ROUNDS,
   CORE_STEPS,
   CORE_VIDEO,
   coreEntry,
+  coreFromTotal,
+  coreLabel,
   coreMinutes,
-  coreRoundsOf,
+  coreToggleRound,
+  coreToggleStep,
+  coreTotal,
+  coreTotalOf,
+  type CoreDone,
 } from "@/lib/core";
-import type { ExerciseEntry } from "@/lib/types";
+import { dayLabel, type ExerciseEntry } from "@/lib/types";
 
-/** El circuito a medio hacer. `since` es cuándo se marcó la última ronda. */
-type Progress = { rounds: number; since?: number };
-
-/** Rondas hechas, con el descanso arrancando ahora si hay que cronometrarlo. */
-const advance = (rounds: number, timed: boolean): Progress =>
-  timed ? { rounds, since: Date.now() } : { rounds };
+/**
+ * El circuito del día, como lo recuerda el teléfono. Lo que vale es el registro
+ * de la base; acá va lo que la base no sabe: qué movimientos son los marcados,
+ * desde cuándo se descansa y si la tarjeta quedó abierta.
+ */
+type Progress = CoreDone & {
+  open: boolean;
+  /** Cuándo se cerró la última ronda, para el descanso. */
+  since?: number;
+  /** El registro en la base. Es siempre el mismo, aunque se desmarque todo. */
+  id?: string;
+  /** Cuándo se marcó lo primero. */
+  at?: number;
+};
 
 const KEY = "nutta.core";
 
-function readAll(): Record<string, Progress> {
+function readAll(): Record<string, Partial<Progress>> {
   if (typeof window === "undefined") return {};
   try {
     const x: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
-    return x && typeof x === "object" ? (x as Record<string, Progress>) : {};
+    return x && typeof x === "object"
+      ? (x as Record<string, Partial<Progress>>)
+      : {};
   } catch {
     return {};
   }
 }
 
-const read = (date: string): Progress | null => {
+function read(date: string): Progress | null {
   const p = readAll()[date];
-  return p && p.rounds >= 0 && p.rounds < CORE_ROUNDS ? p : null;
-};
+  if (!p || typeof p.rounds !== "number") return null;
+  // Antes se guardaban solo las rondas, y solo mientras estaba a medias.
+  return { ...p, rounds: p.rounds, steps: p.steps ?? [], open: p.open ?? true };
+}
 
 function write(date: string, p: Progress | null) {
   const all = readAll();
@@ -55,6 +74,25 @@ function write(date: string, p: Progress | null) {
     // Sin almacenamiento (modo privado) el circuito anda igual hasta salir.
   }
 }
+
+/**
+ * Con qué arranca la tarjeta. Si el teléfono y la base no coinciden gana el que
+ * tiene más hecho: o el guardado no llegó, o se siguió desde otro lado.
+ */
+function start(
+  stored: Progress | null,
+  entry: ExerciseEntry | null,
+): Progress | null {
+  if (!entry) return stored;
+  const total = coreTotalOf(entry);
+  const done =
+    stored && coreTotal(stored) >= total
+      ? stored
+      : { ...coreFromTotal(total), open: stored?.open ?? false };
+  return { ...done, id: entry.id, at: entry.createdAt };
+}
+
+const now = () => Date.now();
 
 /** Cuenta para atrás entre rondas; al llegar a cero avisa que toca la próxima. */
 function RoundRest({ since, next }: { since: number; next: number }) {
@@ -96,6 +134,35 @@ function RoundRest({ since, next }: { since: number; next: number }) {
   );
 }
 
+/** Cuánto se espera antes de decir que algo no se guardó. */
+const SIN_GUARDAR_MS = 4_000;
+
+/**
+ * Lo marcado todavía no está en la base. Espera un poco antes de aparecer: en
+ * condiciones normales el registro llega enseguida y no hay nada que avisar.
+ */
+function Unsaved({ onRetry }: { onRetry: () => void }) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setLate(true), SIN_GUARDAR_MS);
+    return () => clearTimeout(id);
+  }, []);
+  if (!late) return null;
+  return (
+    <div className="flex items-center gap-2 text-xs text-accent">
+      <CloudOff size={14} className="shrink-0" aria-hidden />
+      <span className="flex-1">Por ahora está solo en este teléfono.</span>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="-my-2 min-h-11 shrink-0 px-2 font-semibold underline underline-offset-2"
+      >
+        Guardar
+      </button>
+    </div>
+  );
+}
+
 /**
  * El circuito de core opcional del día (ver `lib/core.ts`).
  *
@@ -103,16 +170,21 @@ function RoundRest({ since, next }: { since: number; next: number }) {
  * de "día de descanso". Así está siempre a mano para el día que sobra energía
  * sin que el resto de la semana parezca que falta hacer algo.
  *
- * Montar con `key={date}`: lo que quedó a medias se lee una sola vez, al abrir.
+ * Todo lo que se marca se guarda en el momento, sin un botón para confirmar: el
+ * circuito se hace en el piso, con el teléfono al lado, y si se corta por la
+ * mitad lo hecho ya quedó.
+ *
+ * Montar con `key={date}`: lo que recuerda el teléfono se lee una vez, al abrir.
  */
 export default function CoreCard({
   date,
   isToday,
   suggested,
   hint,
-  done,
+  entry,
+  last,
   bodyWeight,
-  onAdd,
+  onSave,
   onRemove,
 }: {
   date: string;
@@ -121,44 +193,81 @@ export default function CoreCard({
   suggested: boolean;
   /** Qué tener en cuenta si se hace este día. */
   hint: string | null;
-  /** El registro ya guardado, si ese día se hizo. */
-  done: ExerciseEntry | null;
+  /** El registro de ese día, si ya hay algo hecho. */
+  entry: ExerciseEntry | null;
+  /** El de la vez anterior. */
+  last: ExerciseEntry | null;
   bodyWeight: number;
-  onAdd: (e: ExerciseEntry) => void;
+  /** Con `id` actualiza ese registro. Devuelve el id con el que quedó. */
+  onSave: (e: Omit<ExerciseEntry, "id">, id?: string) => string | null;
   onRemove: (id: string) => void;
 }) {
-  const [progress, setProgress] = useState<Progress | null>(() => read(date));
+  const [stored] = useState(() => read(date));
+  // Lo que se tocó desde que se abrió (`undefined` = nada todavía). Manda sobre
+  // lo que diga la base: con mala señal el registro tarda en volver, y mientras
+  // tanto el botón tiene que quedar marcado igual.
+  const [mine, setMine] = useState<Progress | null>();
   const [watching, setWatching] = useState(false);
   const toast = useToast();
 
+  const progress = mine === undefined ? start(stored, entry) : mine;
+
   const update = (p: Progress | null) => {
-    setProgress(p);
+    setMine(p);
     write(date, p);
   };
 
-  const finish = (rounds: number) => {
-    onAdd(coreEntry({ date, isToday, rounds, bodyWeight }));
-    update(null);
+  /** Deja el circuito en `done`, en la pantalla y en la base. */
+  const save = (
+    from: Progress,
+    done: CoreDone,
+    { open = true, since }: { open?: boolean; since?: number } = {},
+  ): Progress => {
+    const total = coreTotal(done);
+    const next: Progress = {
+      rounds: done.rounds,
+      steps: done.steps,
+      open,
+      since,
+      id: from.id,
+    };
+    if (total > 0) {
+      const e = coreEntry({
+        date,
+        isToday,
+        total,
+        bodyWeight,
+        createdAt: from.at,
+      });
+      next.at = e.createdAt;
+      next.id = onSave(e, from.id) ?? from.id;
+    } else if (from.id) onRemove(from.id);
+    update(next);
+    return next;
+  };
+
+  const mark = (from: Progress, done: CoreDone, viaRound: boolean) => {
+    const complete = done.rounds === CORE_ROUNDS;
+    const closed = done.rounds > from.rounds;
+    const next = save(from, done, {
+      open: !complete,
+      // Al cargar un día que ya pasó no hay nada que cronometrar.
+      since: closed && !complete && isToday ? now() : undefined,
+    });
+    // Un movimiento se desmarca tocándolo de nuevo. Una ronda cambia varios de
+    // una: por eso avisa y se puede deshacer.
+    if (!closed && !viaRound) return;
+    const total = coreTotal(done);
     toast(
-      rounds === CORE_ROUNDS
-        ? `Core completo: ${rounds} rondas 💪`
-        : `Guardado: ${rounds} ${rounds === 1 ? "ronda" : "rondas"} de core`,
+      complete
+        ? `Core completo: ${coreLabel(total)} 💪`
+        : closed
+          ? `Ronda ${done.rounds} hecha`
+          : total > 0
+            ? `Quedó en ${coreLabel(total)}`
+            : "Core desmarcado",
+      { label: "Deshacer", onAction: () => save(next, from) },
     );
-  };
-
-  /** Marca la ronda que sigue, o desmarca la última si se tocó de más. */
-  const toggleRound = (i: number) => {
-    const rounds = progress?.rounds ?? 0;
-    if (i === rounds - 1) update({ rounds: i });
-    else if (i + 1 === CORE_ROUNDS) finish(CORE_ROUNDS);
-    // Al cargar un día que ya pasó no hay nada que cronometrar.
-    else update(advance(i + 1, isToday));
-  };
-
-  /** Vuelve a dejarlo a medias, sin la última ronda: es para corregir un toque de más. */
-  const reopen = (entry: ExerciseEntry) => {
-    onRemove(entry.id);
-    update({ rounds: Math.min(coreRoundsOf(entry), CORE_ROUNDS - 1) });
   };
 
   const video = watching && (
@@ -178,33 +287,19 @@ export default function CoreCard({
       Ver video
     </Button>
   );
+  const lastTime = last && (
+    <p className="text-xs text-muted">
+      Última vez: {dayLabel(last.date)} · {coreLabel(coreTotalOf(last))}
+    </p>
+  );
+  const activate = () => update({ ...CORE_NADA, open: true });
 
-  if (done) {
-    const rounds = coreRoundsOf(done);
-    return (
-      <section className="flex items-center gap-3 rounded-card border-l-4 border-l-primary bg-card px-4 py-3 shadow-e1">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-          <Check size={17} strokeWidth={2.5} aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">Core en rondas</p>
-          <p className="mt-0.5 text-xs text-muted">
-            {rounds} {rounds === 1 ? "ronda" : "rondas"} · ~{done.minutes} min
-          </p>
-        </div>
-        <Button size="sm" variant="secondary" onClick={() => reopen(done)}>
-          Corregir
-        </Button>
-      </section>
-    );
-  }
-
-  if (!progress) {
+  if (!progress || (!progress.open && coreTotal(progress) === 0)) {
     if (!suggested)
       return (
         <button
           type="button"
-          onClick={() => update({ rounds: 0 })}
+          onClick={activate}
           className="flex min-h-11 items-center justify-center gap-2 rounded-card border border-dashed border-border px-4 py-3 text-sm font-medium text-muted transition-colors active:scale-[0.99] hover:border-primary hover:text-primary"
         >
           <Flame size={16} strokeWidth={2} aria-hidden />
@@ -214,17 +309,18 @@ export default function CoreCard({
       );
     return (
       <section className="flex flex-col gap-3 rounded-card border border-dashed border-primary/60 bg-card px-4 py-3">
-        <div>
+        <div className="flex flex-col gap-1">
           <p className="text-sm font-semibold">🔥 Core opcional</p>
-          <p className="mt-0.5 text-xs text-muted">
+          <p className="text-xs text-muted">
             5 movimientos × {CORE_ROUNDS} rondas · ~{coreMinutes(CORE_ROUNDS)}{" "}
             min. Va en lugar del cardio, no además. Si no lo hacés, el día está
             completo igual.
           </p>
-          {hint && <p className="mt-1 text-xs text-accent">{hint}</p>}
+          {hint && <p className="text-xs text-accent">{hint}</p>}
+          {lastTime}
         </div>
         <div className="flex gap-2">
-          <Button full onClick={() => update({ rounds: 0 })}>
+          <Button full onClick={activate}>
             Activar
           </Button>
           {playButton}
@@ -234,15 +330,45 @@ export default function CoreCard({
     );
   }
 
-  const { rounds, since } = progress;
+  const { rounds, steps, since } = progress;
+  const total = coreTotal(progress);
+  const complete = rounds >= CORE_ROUNDS;
+  const unsaved = total !== (entry ? coreTotalOf(entry) : 0) && (
+    <Unsaved onRetry={() => save(progress, progress, progress)} />
+  );
+
+  if (!progress.open)
+    return (
+      <section className="flex flex-col gap-2 rounded-card border-l-4 border-l-primary bg-card px-4 py-3 shadow-e1">
+        <div className="flex items-center gap-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+            <Check size={17} strokeWidth={2.5} aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Core en rondas</p>
+            <p className="mt-0.5 text-xs text-muted">{coreLabel(total)}</p>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => update({ ...progress, open: true })}
+          >
+            {complete || !isToday ? "Corregir" : "Seguir"}
+          </Button>
+        </div>
+        {unsaved}
+      </section>
+    );
+
   return (
     <section className="flex flex-col gap-3 rounded-card border-l-4 border-l-primary bg-card px-4 py-3 shadow-e1">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">🔥 Core en rondas</p>
           <p className="mt-0.5 text-xs text-muted">
-            Los 5 seguidos y recién ahí descansás {CORE_REST_S} s. Con una pesa
-            rusa de 8 a 12 kg.
+            {complete
+              ? "Las 3 rondas hechas"
+              : `Ronda ${rounds + 1} de ${CORE_ROUNDS}`}
           </p>
         </div>
         {playButton}
@@ -250,43 +376,81 @@ export default function CoreCard({
 
       {hint && <p className="text-xs text-accent">{hint}</p>}
 
-      <ol className="flex flex-col gap-2.5">
-        {CORE_STEPS.map((s) => (
-          <li key={s.name} className="flex items-center gap-3 text-sm">
-            <ExerciseImage image={s.image} name={s.name} className="h-9 w-9" />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate">{s.name}</span>
-              <span className="truncate text-xs text-muted">{s.cue}</span>
-            </span>
-            <span className="shrink-0 text-xs font-semibold tabular-nums text-muted">
-              {s.dose}
-            </span>
-          </li>
-        ))}
+      <p className="text-xs text-muted">
+        Tocá cada movimiento al terminarlo, o la ronda entera acá abajo. Se
+        guarda solo.
+      </p>
+
+      <ol className="flex flex-col gap-1.5">
+        {CORE_STEPS.map((s, i) => {
+          const hecho = complete || steps.includes(i);
+          return (
+            <li key={s.name}>
+              <button
+                type="button"
+                aria-pressed={hecho}
+                onClick={() =>
+                  mark(progress, coreToggleStep(progress, i), false)
+                }
+                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left text-sm active:scale-[0.99] ${
+                  hecho
+                    ? "border-primary bg-primary/10"
+                    : "border-border bg-background hover:border-primary"
+                }`}
+              >
+                <ExerciseImage
+                  image={s.image}
+                  name={s.name}
+                  className="h-9 w-9"
+                />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate">{s.name}</span>
+                  <span className="text-xs text-muted">
+                    <span className="font-semibold">{s.dose}</span> · {s.cue}
+                  </span>
+                </span>
+                <span
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
+                    hecho
+                      ? "bg-primary text-primary-foreground"
+                      : "border-2 border-border"
+                  }`}
+                >
+                  {hecho && <Check size={14} strokeWidth={3} aria-hidden />}
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
 
       <div className="grid grid-cols-3 gap-2">
         {Array.from({ length: CORE_ROUNDS }, (_, i) => {
           const hecha = i < rounds;
+          const actual = i === rounds;
           return (
             <button
               key={i}
               type="button"
               aria-pressed={hecha}
-              // Solo se marca la que sigue y se desmarca la última: contar
-              // rondas salteadas no significa nada.
-              disabled={i !== rounds && i !== rounds - 1}
-              onClick={() => toggleRound(i)}
+              onClick={() => mark(progress, coreToggleRound(progress, i), true)}
               className={`flex min-h-13 items-center justify-center gap-1.5 rounded-control text-sm font-semibold transition-transform duration-(--duration-fast) active:scale-[0.97] ${
                 hecha
                   ? "bg-primary text-primary-foreground"
-                  : i === rounds
+                  : actual
                     ? "border-2 border-primary text-primary"
-                    : "border border-border text-muted opacity-60"
+                    : "border border-border text-muted"
               }`}
             >
               {hecha && <Check size={16} strokeWidth={2.5} aria-hidden />}
-              Ronda {i + 1}
+              <span className="flex flex-col items-center leading-tight">
+                Ronda {i + 1}
+                {actual && steps.length > 0 && (
+                  <span className="text-xs font-medium tabular-nums">
+                    {steps.length} de {CORE_STEPS.length}
+                  </span>
+                )}
+              </span>
             </button>
           );
         })}
@@ -296,14 +460,29 @@ export default function CoreCard({
         <RoundRest key={since} since={since} next={rounds + 1} />
       )}
 
+      <div className="flex flex-col gap-1">
+        <p className="text-xs text-muted">
+          Los 5 van seguidos y recién ahí descansás {CORE_REST_S} s. Con una
+          pesa rusa de 8 a 12 kg.
+        </p>
+        {lastTime}
+        {unsaved}
+      </div>
+
       <button
         type="button"
-        onClick={() => (rounds > 0 ? finish(rounds) : update(null))}
+        onClick={() =>
+          update(total > 0 ? { ...progress, open: false } : null)
+        }
         className="min-h-11 text-sm font-medium text-muted hover:text-foreground"
       >
-        {rounds > 0
-          ? `Terminar con ${rounds} ${rounds === 1 ? "ronda" : "rondas"}`
-          : "Hoy no, sacarlo"}
+        {total > 0
+          ? isToday
+            ? "Listo por hoy"
+            : "Listo"
+          : isToday
+            ? "Hoy no, sacarlo"
+            : "Sacarlo"}
       </button>
       {video}
     </section>

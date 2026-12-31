@@ -480,7 +480,6 @@ export default function Home() {
       }
       for (const e of data.exercises ?? []) {
         const eid = addExercise({
-          id: uid(),
           date: today,
           name: e.name,
           minutes: e.minutes,

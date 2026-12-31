@@ -304,7 +304,8 @@ export default function GymTab({
   ) => void;
   onRemoveSet: (id: string) => void;
   onEditSet: (id: string, reps: number, weight: number) => void;
-  onAddExercise: (e: ExerciseEntry) => void;
+  /** Con `id` actualiza ese registro en vez de sumar otro. Devuelve el id. */
+  onAddExercise: (e: Omit<ExerciseEntry, "id">, id?: string) => string | null;
   onRemoveExercise: (id: string) => void;
   onSetRestDay: (date: string, rest: boolean) => void;
   /** Ejercicios de la rutina cambiados por otro, por día. */
@@ -405,6 +406,16 @@ export default function GymTab({
   // El circuito opcional se guarda con el cardio, pero se muestra en su tarjeta.
   const dayCore = useMemo(
     () => exercises.find((e) => e.date === viewDate && isCoreEntry(e)) ?? null,
+    [exercises, viewDate],
+  );
+  const lastCore = useMemo(
+    () =>
+      exercises
+        .filter((e) => e.date < viewDate && isCoreEntry(e))
+        .reduce<ExerciseEntry | null>(
+          (a, e) => (a && a.date >= e.date ? a : e),
+          null,
+        ),
     [exercises, viewDate],
   );
   const groups = useMemo(() => groupByExercise(daySets), [daySets]);
@@ -874,9 +885,10 @@ export default function GymTab({
                 })
               : null
           }
-          done={dayCore}
+          entry={dayCore}
+          last={lastCore}
           bodyWeight={bodyweightOn(viewDate)}
-          onAdd={onAddExercise}
+          onSave={onAddExercise}
           onRemove={onRemoveExercise}
         />
       )}

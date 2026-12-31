@@ -5,18 +5,18 @@
  * Vive aparte del plan (`lib/plan.ts`) a propósito: es un extra que se activa
  * el día que hay ganas, así que no hacerlo nunca deja una sesión incompleta.
  *
- * Al terminar se guarda como UN registro en el cardio del día, no como series.
- * Es lo que reemplaza (los jueves va en lugar de la cinta), y cargar quince
- * series sin kilos por circuito ensuciaba la sesión, los récords y la
- * progresión sin decir nada útil: lo que se quiere saber es si se hizo y
- * cuántas rondas.
+ * Se guarda como UN registro en el cardio del día, no como series. Es lo que
+ * reemplaza (los jueves va en lugar de la cinta), y cargar quince series sin
+ * kilos por circuito ensuciaba la sesión, los récords y la progresión sin decir
+ * nada útil: lo que se quiere saber es si se hizo y cuánto. El registro nace con
+ * el primer movimiento y se va actualizando, así que dejarlo por la mitad ya
+ * queda anotado.
  */
 
 import { caloriesFromMet } from "@/lib/exercises";
 import type { ExerciseVideo } from "@/lib/exerciseVideos";
 import { groupsOf } from "@/lib/gym";
 import type { PlanDay } from "@/lib/plan";
-import { uid } from "@/lib/uid";
 import { startOfLocalDayMs, type ExerciseEntry } from "@/lib/types";
 
 export type CoreStep = { name: string; dose: string; cue: string; image: string };
@@ -75,29 +75,92 @@ const MET = 4;
 
 export const coreMinutes = (rounds: number) => rounds * ROUND_MIN;
 
+/**
+ * Cuánto se hizo: rondas enteras, más los movimientos (su lugar en
+ * `CORE_STEPS`) que ya van de la ronda en curso.
+ */
+export type CoreDone = { rounds: number; steps: number[] };
+
+export const CORE_NADA: CoreDone = { rounds: 0, steps: [] };
+const POR_RONDA = CORE_STEPS.length;
+
+/** Todo en movimientos: 2 rondas y 3 movimientos son 13. */
+export const coreTotal = (d: CoreDone) => d.rounds * POR_RONDA + d.steps.length;
+
+/** Al revés que `coreTotal`. Cuáles eran no se sabe: supone que en orden. */
+export const coreFromTotal = (total: number): CoreDone => ({
+  rounds: Math.floor(total / POR_RONDA),
+  steps: CORE_STEPS.map((_, i) => i).slice(0, total % POR_RONDA),
+});
+
+/** Marca o desmarca un movimiento. El quinto cierra la ronda. */
+export function coreToggleStep(d: CoreDone, i: number): CoreDone {
+  // Con todo hecho, tocar uno es sacarlo de la última ronda.
+  if (d.rounds >= CORE_ROUNDS)
+    return {
+      rounds: CORE_ROUNDS - 1,
+      steps: CORE_STEPS.map((_, j) => j).filter((j) => j !== i),
+    };
+  if (d.steps.includes(i))
+    return { ...d, steps: d.steps.filter((j) => j !== i) };
+  return d.steps.length + 1 === POR_RONDA
+    ? { rounds: d.rounds + 1, steps: [] }
+    : { ...d, steps: [...d.steps, i] };
+}
+
+/**
+ * Tocar una ronda la da por hecha, con las anteriores: es el atajo para no ir
+ * de a un movimiento, o para anotar al final. Tocar la última hecha la saca.
+ */
+export const coreToggleRound = (d: CoreDone, i: number): CoreDone => ({
+  rounds: i === d.rounds - 1 ? i : i + 1,
+  steps: [],
+});
+
+/** "2 rondas", "1 ronda y 3 movimientos", "3 movimientos". */
+export function coreLabel(total: number): string {
+  const { rounds, steps } = coreFromTotal(total);
+  const n = steps.length;
+  return [
+    rounds > 0 && `${rounds} ${rounds === 1 ? "ronda" : "rondas"}`,
+    n > 0 && `${n} ${n === 1 ? "movimiento" : "movimientos"}`,
+  ]
+    .filter(Boolean)
+    .join(" y ");
+}
+
 export const isCoreEntry = (e: Pick<ExerciseEntry, "source">) =>
   e.source === SOURCE;
 
-/** Cuántas rondas tiene un registro ya guardado. */
-export const coreRoundsOf = (e: Pick<ExerciseEntry, "minutes">) =>
-  Math.min(CORE_ROUNDS, Math.max(1, Math.round(e.minutes / ROUND_MIN)));
+/**
+ * Cuántos movimientos tiene un registro ya guardado. Sale de los minutos, que
+ * son 1,2 por movimiento: redondeados, los quince totales dan distinto, así que
+ * se puede volver sin agregarle un campo a la base.
+ */
+export const coreTotalOf = (e: Pick<ExerciseEntry, "minutes">) =>
+  Math.min(
+    CORE_ROUNDS * POR_RONDA,
+    Math.max(1, Math.round((e.minutes * POR_RONDA) / ROUND_MIN)),
+  );
 
 export function coreEntry(x: {
   date: string;
   isToday: boolean;
-  rounds: number;
+  total: number;
   bodyWeight: number;
-}): ExerciseEntry {
-  const minutes = coreMinutes(x.rounds);
+  /** Cuándo se marcó lo primero: actualizarlo no lo corre de hora. */
+  createdAt?: number;
+}): Omit<ExerciseEntry, "id"> {
+  const minutes = Math.round((x.total * ROUND_MIN) / POR_RONDA);
   return {
-    id: uid(),
     date: x.date,
-    name: `Core en rondas · ${x.rounds} ${x.rounds === 1 ? "ronda" : "rondas"}`,
+    name: `Core en rondas · ${coreLabel(x.total)}`,
     minutes,
     caloriesBurned: caloriesFromMet(MET, x.bodyWeight, minutes),
     // El día de un registro sale de su `createdAt`: si se carga uno viejo hay
     // que anclarlo ahí.
-    ...(!x.isToday && { createdAt: startOfLocalDayMs(x.date) }),
+    createdAt:
+      x.createdAt ?? (x.isToday ? Date.now() : startOfLocalDayMs(x.date)),
     source: SOURCE,
   };
 }
